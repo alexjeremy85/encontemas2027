@@ -1,5 +1,5 @@
 // Modelo C, "Bandeira": a bandeira do orgulho progressista é o próprio cartaz e o menu.
-import { cabeca, datas, video, foto, distancias, equipe, contagem, rodape } from '../partes.mjs'
+import { cabeca, datas, video, foto, distancias, equipe, contagem, avisoInscricoes, rodape } from '../partes.mjs'
 
 export default e => {
   const [t1, t2, ...t3] = e.tema.split(' ')
@@ -47,10 +47,10 @@ ${video(e.videos.retrospectiva, 'alto')}
 ${distancias(e)}
 </section>
 
-<section id="inscricoes" class="inscrever">
+<section id="inscricoes" class="inscrever${e.preco ? '' : ' sem-preco'}">
 <h2>Inscrições em breve</h2>
-<p class="preco">${e.preco}</p>
-<p>${e.preco_condicao[0].toUpperCase() + e.preco_condicao.slice(1)}. O formulário e a área de parcelas abrem aqui, nesta página.</p>
+${e.preco ? `<p class="preco">${e.preco}</p>` : ''}
+<p>${avisoInscricoes(e)}</p>
 </section>
 
 <section class="gente"><h2>Equipe de ${e.ano}</h2>${equipe(e)}</section>

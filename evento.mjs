@@ -1,7 +1,7 @@
 // Tudo o que muda de um ano para o outro fica aqui. Nenhuma outra página repete estes dados.
 export default {
   // Qual dos três modelos vai ao ar: 'a' (Revelação), 'b' (Tinta) ou 'c' (Bandeira)
-  modelo: 'a',
+  modelo: 'c',
 
   endereco_site: 'https://www.encontemas-diversida.de',
   edicao: '4º',
@@ -30,8 +30,9 @@ export default {
     ['Aeroporto de Viracopos (VCP)', '75 km', '1h15'],
   ],
 
-  preco: 'R$ 450,00',
-  preco_condicao: 'à vista, com formas de parcelamento',
+  // Ainda não definido. Vazio = a página não mostra valor nenhum.
+  preco: '',
+  preco_condicao: '',
 
   // Continuam desligadas. Formulário, PIX e área de parcelas ainda não foram construídos:
   // a montagem para com erro se alguém ligar antes da hora.

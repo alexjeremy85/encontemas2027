@@ -43,6 +43,11 @@ export const equipe = e => `<dl class="equipe">${e.equipe.map(([f, n]) => `<div>
 
 export const contagem = e => `<p class="contagem" data-comeca="${e.comeca_em}" hidden></p>`
 
+// Enquanto não há preço, a seção de inscrições só avisa que os detalhes virão.
+export const avisoInscricoes = e => e.preco
+  ? `${e.preco_condicao[0].toUpperCase() + e.preco_condicao.slice(1)}. O formulário e a área de parcelas abrem aqui, nesta página.`
+  : 'O valor, as formas de pagamento e o formulário serão divulgados aqui, nesta página.'
+
 export const rodape = e => `<footer>
 <p>Narcóticos Anônimos é uma irmandade mundial, sem fins lucrativos, de adictos em recuperação.</p>
 <p>Para saber mais sobre NA: <a href="https://www.na.org.br">na.org.br</a></p>

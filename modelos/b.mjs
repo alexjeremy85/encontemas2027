@@ -1,5 +1,5 @@
 // Modelo B, "Tinta": o cartaz como página, papel branco e tinta de verdade.
-import { cabeca, datas, video, foto, distancias, equipe, contagem, rodape } from '../partes.mjs'
+import { cabeca, datas, video, foto, distancias, equipe, contagem, avisoInscricoes, rodape } from '../partes.mjs'
 
 const CORES = ['#6a1fb5', '#3a35d6', '#1577d2', '#e5173f', '#d8127d', '#e85d00', '#1f8a35']
 const letras = (t, k = 0) => [...t].map(l => l === ' ' ? ' ' : `<i style="color:${CORES[k++ % CORES.length]}">${l}</i>`).join('')
@@ -52,8 +52,8 @@ ${distancias(e)}
 <section id="inscricoes" class="inscrever">
 <img src="img/tinta-dir.webp" alt="" loading="lazy">
 <h2>Inscrições em breve</h2>
-<p class="preco">${e.preco}</p>
-<p>${e.preco_condicao[0].toUpperCase() + e.preco_condicao.slice(1)}.<br>O formulário e a área de parcelas abrem aqui, nesta página.</p>
+${e.preco ? `<p class="preco">${e.preco}</p>` : ''}
+<p>${avisoInscricoes(e)}</p>
 </section>
 
 <section class="gente"><h2>Equipe de ${e.ano}</h2>${equipe(e)}</section>

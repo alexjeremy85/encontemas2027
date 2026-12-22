@@ -1,5 +1,5 @@
 // Modelo A, "Revelação": sala escura, tudo em preto e branco até a cor chegar.
-import { cabeca, datas, video, foto, distancias, equipe, contagem, rodape } from '../partes.mjs'
+import { cabeca, datas, video, foto, distancias, equipe, contagem, avisoInscricoes, rodape } from '../partes.mjs'
 
 export default e => `${cabeca(e, ['bodoni', 'figtree'])}
 <body>
@@ -52,8 +52,8 @@ ${distancias(e)}
 </section>
 
 <section id="inscricoes" class="inscrever">
-<div><h2>Inscrições em breve</h2><p>O formulário e a área de parcelas abrem aqui, nesta página.</p></div>
-<p class="preco">${e.preco}<span>${e.preco_condicao}</span></p>
+<div><h2>Inscrições em breve</h2><p>${avisoInscricoes(e)}</p></div>
+${e.preco ? `<p class="preco">${e.preco}<span>${e.preco_condicao}</span></p>` : ''}
 </section>
 
 <section class="gente"><h2>Equipe de ${e.ano}</h2>${equipe(e)}</section>
