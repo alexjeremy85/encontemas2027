@@ -9,6 +9,8 @@ const { POST: avisar } = await import('../api/aviso-pagbank.js')
 const { GET: situacao } = await import('../api/situacao.js')
 const { GET: rotina } = await import('../api/rotina.js')
 const { ler } = await import('../servidor/planilha.mjs')
+const { vez } = await import('../servidor/registro.mjs')
+Object.assign(vez, { ate: 0, passo: 5 })
 
 let n = 0, biscoito = ''
 const chamar = async (rota, corpo, cab = {}) => {
@@ -74,6 +76,18 @@ test('aviso repetido, simultâneo, falso ou com o PagBank fora do ar', async () 
   const o2 = sim.pagarNoBanco(q2.pedido); sim.banco.falhar = 1
   assert.equal((await avisar(sim.aviso(o2))).status, 503) // o PagBank vai reenviar
   assert.equal((await avisar(sim.aviso(o2))).status, 200); assert.equal((await ver(p2)).pago, 45000)
+})
+
+test('tela e aviso ao mesmo tempo: uma linha só; sem aviso, a tela registra', async () => {
+  Object.assign(vez, { ate: 400, passo: 20 })
+  try {
+    const p = await novo(7), q = await pix(p), o = sim.pagarNoBanco(q.pedido)
+    const [r] = await Promise.all([chamar('pagar', { acao: 'conferir', passe: p.passe, pedido: q.pedido }), avisar(sim.aviso(o))]); assert.equal(r.pago, true); assert.equal(r.area.pago, 45000)
+    assert.equal(sim.tabela('Pagamentos').length, 1); assert.equal(sim.tabela('Histórico').filter(h => h.acao === 'Pagamento').length, 1)
+    const p2 = await novo(8), q2 = await pix(p2); sim.pagarNoBanco(q2.pedido)
+    const r2 = await chamar('pagar', { acao: 'conferir', passe: p2.passe, pedido: q2.pedido }); assert.equal(r2.area.pago, 45000)
+    assert.equal(sim.tabela('Pagamentos').length, 2)
+  } finally { Object.assign(vez, { ate: 0, passo: 5 }) }
 })
 
 test('valor vem do servidor; pedido de outra pessoa não é aceito', async () => {
