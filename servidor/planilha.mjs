@@ -30,8 +30,19 @@ async function chamar(caminho, corpo) {
     if (r.ok) return r.json()
     // Repetir uma gravação que talvez tenha entrado criaria linha em dobro: só repete quando o Google diz que recusou (429) ou em leitura
     if (vez < 3 && (r.status === 429 || (!corpo && r.status >= 500))) { await new Promise(s => setTimeout(s, 700 * 2 ** vez + Math.random() * 400)); continue }
-    throw new Error(`Planilha respondeu ${r.status}: ${(await r.text()).slice(0, 300)}`)
+    throw Object.assign(new Error(`Planilha respondeu ${r.status}: ${(await r.text()).slice(0, 300)}`), { codigo: r.status })
   }
+}
+
+// O que fazer quando a planilha não abre. Só a equipe vê: o visitante recebe a mensagem comum.
+export function orientar(e) {
+  let c = {}
+  try { c = JSON.parse(process.env.GOOGLE_SERVICE_ACCOUNT_JSON) } catch { return 'Falta a variável GOOGLE_SERVICE_ACCOUNT_JSON na Vercel, ou ela foi colada pela metade.' }
+  if (!process.env.GOOGLE_SHEETS_SPREADSHEET_ID) return 'Falta a variável GOOGLE_SHEETS_SPREADSHEET_ID na Vercel.'
+  if (e.codigo === 404) return 'O Google não achou a planilha. Confira o GOOGLE_SHEETS_SPREADSHEET_ID na Vercel.'
+  if (e.codigo === 403 && /disabled|has not been used/i.test(e.message)) return 'A Google Sheets API está desativada no projeto do Google Cloud.'
+  if (e.codigo === 403) return `Compartilhe a planilha, como Editor, com ${c.client_email}`
+  return ''
 }
 
 const apelido = { 'Inscrições': 'inscricoes', 'Parcelas': 'parcelas', 'Pagamentos': 'pagamentos', 'Transferências': 'transferencias', 'Pedidos': 'pedidos', 'Histórico': 'historico', 'Extrato PagBank': 'extrato', 'Configuração': 'configuracao' }

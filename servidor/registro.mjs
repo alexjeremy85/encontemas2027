@@ -2,7 +2,7 @@
 import { randomBytes } from 'node:crypto'
 import { Erro, oficial } from './http.mjs'
 import * as pag from './pagbank.mjs'
-import { ler, gravacao } from './planilha.mjs'
+import { orientar, ler, gravacao } from './planilha.mjs'
 import { POSICOES, REAL, TOTAL, acharInscricao, ajuste, centavos, cpfValido, dataISO, digitos, dividir, documento, doSerial, ehTeste, hoje, maximoPix, passaporte, posicao, primeiroNome, reais, regra, serial, situacaoDe, vencimentos } from './regras.mjs'
 
 const ALFABETO = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789'
@@ -337,7 +337,10 @@ export const anotarRotina = async () => { const d = await ler(); await anotarAju
 export async function conferirLigacoes(papel) {
   const l = [], tenta = async (nome, fn, opcional) => { try { l.push({ nome, ok: true, detalhe: await fn() }) } catch (e) { console.error(nome, e.message); l.push({ nome, ok: false, opcional, detalhe: e instanceof Erro ? e.message : texto(e.message, 160) }) } }
   let d
-  await tenta('Planilha: ler e gravar', async () => { d = await ler('Pedidos', 'Histórico', 'Extrato PagBank'); await anotarAjuste(gravacao(d), d, 'ultima_conferencia', 'Funcionou', papel).grava(); return 'Todas as abas e colunas no lugar.' })
+  await tenta('Planilha: ler e gravar', async () => {
+    try { d = await ler('Pedidos', 'Histórico', 'Extrato PagBank'); await anotarAjuste(gravacao(d), d, 'ultima_conferencia', 'Funcionou', papel).grava() } catch (e) { const o = orientar(e); if (o) { console.error(e.message); throw new Erro(503, o) } throw e }
+    return 'Todas as abas e colunas no lugar.'
+  })
   await tenta('PagBank: conta ligada', async () => { await pag.chavePublicaAoVivo(); return oficial() ? 'Conta de verdade.' : 'Conta de teste.' })
   await tenta('PagBank: taxa do PIX', async () => { const t = await pag.taxaPix(TOTAL); if (t === null) throw new Erro(502, 'O PagBank não informou a taxa. O pagamento funciona, só a previsão da taxa fica vazia.'); return `${R$(t)} em um PIX de ${R$(TOTAL)}.` }, true)
   await tenta('Conferência diária', async () => { if (!process.env.CRON_SECRET) throw new Erro(503, 'Falta a variável CRON_SECRET na Vercel.'); const c = d && ajuste(d, 'conferencia_diaria'); return c ? `Última em ${dataISO(c.alterado_em).split('-').reverse().join('/')}.` : 'Configurada. Roda todo dia pela manhã.' })

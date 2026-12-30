@@ -237,6 +237,9 @@ test('ligações: aponta o que falta sem derrubar a página', async () => {
   let l = (await equipe({ acao: 'ligacoes' })).ligacoes; assert.deepEqual(l.map(x => x.ok), [true, true, true, true, true])
   assert.equal(sim.tabela('Configuração').find(x => x.chave === 'ultima_conferencia').valor, 'Funcionou')
   sim.planilha.travada = true; sim.banco.falhar = 1; l = (await equipe({ acao: 'ligacoes' })).ligacoes; assert.deepEqual(l.map(x => x.ok), [false, false, true, true, true])
+  sim.planilha.travada = false; sim.planilha.fechada = true; l = (await equipe({ acao: 'ligacoes' })).ligacoes
+  assert.equal(l[0].ok, false); assert.match(l[0].detalhe, /como Editor, com teste@teste\.iam/)
+  assert.ok(!JSON.stringify(await (await chamar('area', { acao: 'entrar', documento: sim.CPF(1) }))).includes('gserviceaccount')) // visitante não vê
 })
 
 test('no endereço oficial, a chave de teste do PagBank é recusada', async () => {

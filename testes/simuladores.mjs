@@ -17,7 +17,7 @@ export const ligar_chave = v => { planilha.abas['Configuração'] = [planilha.ab
 export function zerar() {
   planilha.abas = Object.fromEntries(Object.entries(cabecalhos).map(([n, c]) => [n, [c.map(v => ({ v }))]]))
   ligar_chave('Ligadas')
-  planilha.falhar = 0; planilha.travada = false; banco.semResposta = false; planilha.gravacoes = 0; banco.pedidos = {}; banco.falhar = 0; banco.recusar = false
+  planilha.falhar = 0; planilha.travada = planilha.fechada = false; banco.semResposta = false; planilha.gravacoes = 0; banco.pedidos = {}; banco.falhar = 0; banco.recusar = false
 }
 zerar()
 export const tabela = n => { const [t, ...l] = planilha.abas[n]; return l.map(x => Object.fromEntries(t.map((c, i) => [c.v, x[i]?.v ?? '']))) }
@@ -27,6 +27,7 @@ const valor = c => { const u = c?.userEnteredValue; return u ? (u.formulaValue ?
 
 function google(url, op) {
   if (planilha.falhar) { planilha.falhar--; return json({}, 429) }
+  if (planilha.fechada) return json({ error: { message: 'The caller does not have permission' } }, 403)
   const nomes = Object.keys(planilha.abas)
   if (url.pathname.endsWith('values:batchGet')) return json({ valueRanges: url.searchParams.getAll('ranges').map(r => ({ values: planilha.abas[r.slice(1, -1)].map(l => l.map(c => c?.v ?? '')) })) })
   if (url.pathname.endsWith(':batchUpdate')) {
