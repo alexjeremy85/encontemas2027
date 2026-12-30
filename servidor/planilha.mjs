@@ -34,8 +34,8 @@ async function chamar(caminho, corpo) {
   }
 }
 
-const apelido = { 'Inscrições': 'inscricoes', 'Parcelas': 'parcelas', 'Pagamentos': 'pagamentos', 'Transferências': 'transferencias', 'Pedidos': 'pedidos', 'Histórico': 'historico', 'Extrato PagBank': 'extrato' }
-const ESSENCIAIS = ['Inscrições', 'Parcelas', 'Pagamentos', 'Transferências']
+const apelido = { 'Inscrições': 'inscricoes', 'Parcelas': 'parcelas', 'Pagamentos': 'pagamentos', 'Transferências': 'transferencias', 'Pedidos': 'pedidos', 'Histórico': 'historico', 'Extrato PagBank': 'extrato', 'Configuração': 'configuracao' }
+const ESSENCIAIS = ['Inscrições', 'Parcelas', 'Pagamentos', 'Transferências', 'Configuração']
 
 // Lê as abas pedidas. Cada linha vira um objeto; _linha é a posição na planilha.
 export async function ler(...extras) {

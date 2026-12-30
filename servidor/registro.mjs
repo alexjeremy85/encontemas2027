@@ -1,9 +1,9 @@
 // O que acontece com inscrições, pagamentos e transferências.
 import { randomBytes } from 'node:crypto'
-import { Erro, hmac, confere } from './http.mjs'
+import { Erro, oficial } from './http.mjs'
 import * as pag from './pagbank.mjs'
 import { ler, gravacao } from './planilha.mjs'
-import { TOTAL, acharInscricao, centavos, cpfValido, dataISO, digitos, dividir, documento, doSerial, hoje, maximoPix, passaporte, primeiroNome, reais, regra, serial, situacaoDe, vencimentos } from './regras.mjs'
+import { POSICOES, REAL, TOTAL, acharInscricao, ajuste, centavos, cpfValido, dataISO, digitos, dividir, documento, doSerial, ehTeste, hoje, maximoPix, passaporte, posicao, primeiroNome, reais, regra, serial, situacaoDe, vencimentos } from './regras.mjs'
 
 const ALFABETO = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789'
 export const codigo = (p, n = 5) => `${p}-${Array.from(randomBytes(n), b => ALFABETO[b % ALFABETO.length]).join('')}`
@@ -14,10 +14,13 @@ const sim = v => (v ? 'Sim' : 'Não')
 const R$ = c => 'R$ ' + (c / 100).toFixed(2).replace('.', ',')
 
 const linhasParcelas = (ins, valores, dias, desde = 1) => valores.map((v, i) => ({
-  id_parcela: codigo('PAR', 8), id_inscricao: ins.id_inscricao, nome: ins.nome, numero: desde + i, total_parcelas: valores.length + desde - 1, vencimento: dias[i], valor: reais(v) }))
+  id_parcela: codigo('PAR', 8), id_inscricao: ins.id_inscricao, nome: ins.nome, numero: desde + i, total_parcelas: valores.length + desde - 1, vencimento: dias[i], valor: reais(v), teste: ins.teste }))
+const semTeste = (ins, d) => { if (ehTeste(ins) && posicao(d) !== 'Teste') throw new Erro(403, 'Esta inscrição é de teste e o modo de teste está desligado.') }
 
 /* Inscrição */
-export async function inscrever(f) {
+export async function inscrever(f, equipe = false) {
+  const d = await ler(), pos = posicao(d), teste = pos === 'Teste'
+  if (pos === 'Desligadas' || (teste && !equipe)) throw new Erro(403, 'As inscrições não estão abertas.')
   const erros = {}
   const exige = (c, ok, msg) => { if (!ok) erros[c] = msg }
   const tipo = f.documento_tipo === 'Passaporte' ? 'Passaporte' : 'CPF'
@@ -29,7 +32,6 @@ export async function inscrever(f) {
   exige('telefone', pais === '55' ? /^[1-9]\d{9,10}$/.test(fone) : fone.length >= 6 && fone.length <= 15, pais === '55' ? 'Escreva o DDD e o número.' : 'Confira o telefone.')
   exige('cidade_pais', texto(f.cidade_pais).length > 1, 'Escreva sua cidade.')
   exige('como_soube', texto(f.como_soube), 'Escolha uma opção.')
-  exige('senha', /^\d{4}$/.test(f.senha || ''), 'Crie uma senha de 4 números.')
   exige('maior_idade', f.maior_idade === true, 'O evento é só para maiores de 18 anos.')
   exige('aceite_lgpd', f.aceite_lgpd === true, 'É preciso aceitar para se inscrever.')
   exige('aceite_desistencia', f.aceite_desistencia === true, 'É preciso aceitar para se inscrever.')
@@ -42,29 +44,29 @@ export async function inscrever(f) {
   }
   if (Object.keys(erros).length) throw new Erro(422, 'Confira os campos marcados.', { campos: erros })
 
-  const d = await ler()
-  const ja = acharInscricao(doc, d)
-  if (ja && !situacaoDe(ja, d).encerrada) throw new Erro(409, 'Já existe uma inscrição com esse documento.', { ja_inscrita: true })
-  if (d.inscricoes.filter(i => !situacaoDe(i, d).encerrada).length >= regra.limite) throw new Erro(409, 'As inscrições chegaram ao limite. Fale com a equipe.')
+  const ja = acharInscricao(doc, d, teste)
+  if (ja && !teste && !situacaoDe(ja, d).encerrada) throw new Erro(409, 'Já existe uma inscrição com esse documento.', { ja_inscrita: true })
+  if (!teste && d.inscricoes.filter(i => !ehTeste(i) && !situacaoDe(i, d).encerrada).length >= regra.limite) throw new Erro(409, 'As inscrições chegaram ao limite. Fale com a equipe.')
 
   let id; do id = codigo('INS'); while (d.inscricoes.some(i => i.id_inscricao === id))
+  // No teste, cada parcela custa R$ 1,00. Quem vai receber transferência fica com R$ 3,00, para sobrar o que dividir.
+  const total = teste ? REAL * (forma === 'Transferência' ? 3 : n) : TOTAL
   const ins = {
-    id_inscricao: id, data_inscricao: serial(), nome, valor_total: reais(TOTAL), forma_pagamento: forma, numero_parcelas: n, dia_vencimento: forma === 'PIX' && n > 1 ? diaV : '',
+    id_inscricao: id, data_inscricao: serial(), nome, valor_total: reais(total), forma_pagamento: forma, numero_parcelas: n, dia_vencimento: forma === 'PIX' && n > 1 ? diaV : '',
     documento_tipo: tipo, documento_numero: doc, email, cod_pais: '+' + pais, telefone: fone, cidade_pais: texto(f.cidade_pais), grupo_escolha: texto(f.grupo_escolha), csa: texto(f.csa),
     possui_deficiencia: sim(f.possui_deficiencia), descricao_necessidades: f.possui_deficiencia ? texto(f.descricao_necessidades, 800) : '', interesse_transfer: sim(f.interesse_transfer),
     grupo_pessoas_observacoes: texto(f.grupo_pessoas_observacoes, 800), como_soube: texto(f.como_soube, 80), como_soube_dia_whatsapp: texto(f.como_soube_dia_whatsapp, 30), indicado_por: texto(f.indicado_por, 100),
-    maior_idade: 'Sim', aceite_lgpd: 'Sim', aceite_desistencia: 'Sim', senha_transferencia: guardarSenha(id, f.senha), tentativas_senha: 0,
+    maior_idade: 'Sim', aceite_lgpd: 'Sim', aceite_desistencia: 'Sim', teste: teste ? 'Sim' : '',
   }
   // Quem vai receber uma transferência escolhe as parcelas depois, só do que faltar
-  const parcelas = forma === 'Transferência' ? [] : linhasParcelas(ins, dividir(TOTAL, n), n === 1 ? [hoje()] : vencimentos(n, diaV))
-  await gravacao(d).novas('Inscrições', [ins]).novas('Parcelas', parcelas).novas('Histórico', [nota(ins, 'Inscrição feita', `${forma}, ${n} vez(es)`, 'Pelo site')]).grava()
+  const parcelas = forma === 'Transferência' ? [] : linhasParcelas(ins, dividir(total, n), n === 1 ? [hoje()] : vencimentos(n, diaV))
+  await gravacao(d).novas('Inscrições', [ins]).novas('Parcelas', parcelas).novas('Histórico', [nota(ins, teste ? 'Inscrição de teste' : 'Inscrição feita', `${forma}, ${n} vez(es)`, 'Pelo site')]).grava()
   return ins
 }
-const guardarSenha = (id, s) => hmac(`senha:${id}:${s}`)
 
 /* Área de quem se inscreveu: só o primeiro nome, nenhum contato */
-export async function entrar(doc) {
-  const d = await ler(), ins = acharInscricao(documento(doc), d)
+export async function entrar(doc, equipe = false) {
+  const d = await ler(), c = documento(doc), ins = (equipe && posicao(d) === 'Teste' && acharInscricao(c, d, true)) || acharInscricao(c, d)
   if (!ins) throw new Erro(404, 'Não achei inscrição com esse documento. Confira os números.')
   return { ins, d }
 }
@@ -73,9 +75,9 @@ export function resumoArea(ins, d) {
   const s = situacaoDe(ins, d), id = ins.id_inscricao
   const outra = x => primeiroNome(d.inscricoes.find(i => i.id_inscricao === x)?.nome)
   return {
-    nome: primeiroNome(ins.nome), codigo: id, situacao: s.situacao, encerrada: s.encerrada, total: s.total, pago: s.pago, saldo: s.saldo, disponivel: s.disponivel,
+    teste: ehTeste(ins), nome: primeiroNome(ins.nome), codigo: id, situacao: s.situacao, encerrada: s.encerrada, total: s.total, pago: s.pago, saldo: s.saldo, disponivel: s.disponivel,
     gratuidade: s.gratuidade, estrangeiro: ins.documento_tipo === 'Passaporte', proxima: s.proxima,
-    parcelas: s.parcelas.map(p => ({ ...p, vencimento: dataISO(p.vencimento) })), maximo_parcelas: maximoPix(),
+    parcelas: s.parcelas.map(p => ({ ...p, vencimento: dataISO(p.vencimento) })), maximo_parcelas: maximoDe(ins, s),
     pode_refazer: !s.encerrada && s.saldo > 0 && !s.parcelas.some(p => p.falta > 0),
     pagamentos: s.pagamentos.map(p => ({ em: dataISO(p.pago_em), forma: p.forma, valor: centavos(p.credito) })),
     recebidas: s.entrou.map(t => ({ em: dataISO(t.concluida_em), de: outra(t.de_id), valor: centavos(t.valor) })),
@@ -83,14 +85,17 @@ export function resumoArea(ins, d) {
     esperando: paraReceber(ins, d).map(t => ({ id: t.id_transferencia, de: outra(t.de_id), valor: centavos(t.valor), tipo: t.tipo })),
   }
 }
-const paraReceber = (ins, d) => d.transferencias.filter(t => t.situacao === 'Aguardando aceite' && (t.para_id ? t.para_id === ins.id_inscricao : String(t.para_documento) === String(ins.documento_numero)))
+// No teste, nenhuma parcela fica menor que R$ 1,00
+const maximoDe = (ins, s) => (ehTeste(ins) ? Math.max(1, Math.min(maximoPix(), Math.floor(s.saldo / REAL))) : maximoPix())
+const paraReceber = (ins, d) => d.transferencias.filter(t => t.situacao === 'Aguardando aceite' && ehTeste(d.inscricoes.find(i => i.id_inscricao === t.de_id)) === ehTeste(ins) && (t.para_id ? t.para_id === ins.id_inscricao : String(t.para_documento) === String(ins.documento_numero)))
 
 /* Quem recebeu parte por transferência divide o resto. O que já entrou vira a parcela 1, paga. */
 export async function refazerParcelas(id, n, diaV) {
   const d = await ler(), ins = porId(d, id), s = situacaoDe(ins, d)
+  semTeste(ins, d)
   if (s.encerrada || !s.saldo) throw new Erro(409, 'Não há nada a dividir.')
   if (s.parcelas.some(p => p.falta > 0)) throw new Erro(409, 'Você já tem parcelas em aberto.')
-  if (!Number.isInteger(n) || n < 1 || n > maximoPix() || (n > 1 && !regra.dias_vencimento.includes(diaV))) throw new Erro(422, 'Escolha as parcelas e o dia.')
+  if (!Number.isInteger(n) || n < 1 || n > maximoDe(ins, s) || (n > 1 && !regra.dias_vencimento.includes(diaV))) throw new Erro(422, 'Escolha as parcelas e o dia.')
   const g = gravacao(d)
   for (const p of d.parcelas.filter(p => p.id_inscricao === id && p.cancelada !== 'Sim')) g.muda('Parcelas', p._linha, { cancelada: 'Sim' })
   const dias = n === 1 ? [hoje()] : vencimentos(n, diaV)
@@ -116,6 +121,7 @@ const traduzir = e => {
 
 export async function pagarPix(id, { tudo, cpf_pagador }) {
   const d = await ler(), ins = porId(d, id), s = situacaoDe(ins, d)
+  semTeste(ins, d)
   if (s.encerrada || !s.saldo) throw new Erro(409, 'Não há nada a pagar nesta inscrição.')
   if (!tudo && !s.proxima) throw new Erro(409, 'Escolha primeiro em quantas vezes quer pagar.')
   const credito = tudo ? s.saldo : s.proxima.falta, parcela = tudo ? 0 : s.proxima.numero
@@ -128,12 +134,14 @@ export async function pagarPix(id, { tudo, cpf_pagador }) {
 const bin = v => { const b = digitos(v).slice(0, 6); if (b.length < 6) throw new Erro(422, 'Confira o número do cartão.'); return b }
 export async function opcoesCartao(id, numero) {
   const d = await ler(), s = situacaoDe(porId(d, id), d)
+  semTeste(porId(d, id), d)
   if (!s.saldo) throw new Erro(409, 'Não há nada a pagar nesta inscrição.')
   const o = await pag.planosCartao(s.saldo, bin(numero)).catch(traduzir)
   return { bandeira: o.bandeira, planos: o.planos.map(({ parcelas, valor_parcela, total }) => ({ parcelas, valor_parcela, total })), chave: await pag.chavePublica().catch(traduzir) }
 }
 export async function pagarCartao(id, f) {
   const d = await ler(), ins = porId(d, id), s = situacaoDe(ins, d)
+  semTeste(ins, d)
   if (s.encerrada || !s.saldo) throw new Erro(409, 'Não há nada a pagar nesta inscrição.')
   if (typeof f.cifrado !== 'string' || f.cifrado.length < 50) throw new Erro(422, 'Confira os dados do cartão.')
   const cpf = cpfDeQuemPaga(ins, f.cpf_pagador)
@@ -179,7 +187,7 @@ export async function darBaixa(o) {
     const m = c.payment_method || {}, valor = c.amount?.value || 0, bruta = c.payment_response?.raw_data || {}
     const quem = m.pix?.holder || m.card?.holder || {}, juros = c.amount?.fees?.buyer?.interest?.total || 0
     const taxa = ped?.taxa_prevista === '' || !ped ? '' : ped.taxa_prevista
-    const comum = { id_inscricao: id, nome: ins.nome, forma: m.type === 'PIX' ? 'PIX' : 'Cartão', order_id: o.id, charge_id: c.id, referencia_pedido: o.reference_id, registrado_em: serial(), registrado_por: 'PagBank', criado_em: quando(c.created_at),
+    const comum = { teste: ins.teste, id_inscricao: id, nome: ins.nome, forma: m.type === 'PIX' ? 'PIX' : 'Cartão', order_id: o.id, charge_id: c.id, referencia_pedido: o.reference_id, registrado_em: serial(), registrado_por: 'PagBank', criado_em: quando(c.created_at),
       situacao_pagbank: c.status, codigo_resposta: c.payment_response?.code, mensagem_resposta: c.payment_response?.message, referencia_pagbank: c.payment_response?.reference, parcelas_cartao: m.installments || '', bandeira: m.card?.brand,
       cartao_final: m.card?.last_digits, pagador_nome: quem.name, pagador_documento: quem.tax_id, autorizacao: bruta.authorization_code, nsu: bruta.nsu, pix_end_to_end: m.pix?.end_to_end_id, pix_notificacao: m.pix?.notification_id }
     const existe = k => d.pagamentos.some(p => p.id_pagamento === k)
@@ -211,23 +219,13 @@ async function tirarRepetidos(ids) {
 }
 
 /* Transferências. O dinheiro só muda de pessoa quando a linha fica Concluída. */
-async function exigirSenha(ins, senha, d) {
-  const erros = Number(ins.tentativas_senha) || 0
-  if (erros >= 5) throw new Erro(423, 'Senha bloqueada depois de 5 erros. Fale com a equipe de inscrições.')
-  if (!confere(guardarSenha(ins.id_inscricao, String(senha ?? '')), ins.senha_transferencia)) {
-    await gravacao(d).muda('Inscrições', ins._linha, { tentativas_senha: erros + 1 }).grava()
-    throw new Erro(422, 'Senha errada.', { campos: { senha: `Restam ${4 - erros} tentativas.` } })
-  }
-  if (erros) await gravacao(d).muda('Inscrições', ins._linha, { tentativas_senha: 0 }).grava()
-}
-
 export async function transferir(id, f, papel) {
   const d = await ler(), de = porId(d, id), s = situacaoDe(de, d)
-  if (!papel) await exigirSenha(de, f.senha, d)
+  if (!papel) semTeste(de, d)
   const tipo = f.tipo === 'Só o valor' ? 'Só o valor' : 'Vaga e valor'
   if (tipo === 'Vaga e valor' && s.presas.length) throw new Erro(409, 'Já existe uma transferência esperando. Cancele a outra antes.')
   const valor = tipo === 'Vaga e valor' ? s.pago : Math.round(Number(f.valor))
-  const doc = documento(f.para_documento), para = acharInscricao(doc, d)
+  const doc = documento(f.para_documento), para = acharInscricao(doc, d, ehTeste(de))
   const erros = {}
   if (!(valor > 0) || !Number.isInteger(valor)) erros.valor = 'Não há valor pago para transferir.'
   else if (valor > s.disponivel) erros.valor = `Você pode transferir até ${R$(s.disponivel)}.`
@@ -275,11 +273,11 @@ export async function cancelarTransferencia(id, idT) {
 export async function painel() {
   const d = await ler('Pedidos', 'Histórico')
   const pessoas = d.inscricoes.map(i => { const s = situacaoDe(i, d); return { id: i.id_inscricao, nome: i.nome, documento: String(i.documento_numero), telefone: `${i.cod_pais} ${i.telefone}`, situacao: s.situacao, total: s.total, pago: s.pago, saldo: s.saldo, em: dataISO(i.data_inscricao), forma: i.forma_pagamento,
-    atrasadas: s.parcelas.filter(p => p.situacao === 'Atrasada').length, atrasado: s.parcelas.filter(p => p.situacao === 'Atrasada').reduce((a, p) => a + p.falta, 0), aberto: s.parcelas.filter(p => p.situacao !== 'Encerrada').reduce((a, p) => a + p.falta, 0), bloqueada: Number(i.tentativas_senha) >= 5 } })
+    atrasadas: s.parcelas.filter(p => p.situacao === 'Atrasada').length, atrasado: s.parcelas.filter(p => p.situacao === 'Atrasada').reduce((a, p) => a + p.falta, 0), aberto: s.parcelas.filter(p => p.situacao !== 'Encerrada').reduce((a, p) => a + p.falta, 0), teste: ehTeste(i) } })
   const repetido = new Set()
   const pagamentos = d.pagamentos.filter(p => !p.id_pagamento || (!repetido.has(p.id_pagamento) && repetido.add(p.id_pagamento)))
-    .map(p => ({ em: dataISO(p.pago_em), id: p.id_inscricao, nome: p.nome, forma: p.forma, credito: centavos(p.credito), cobrado: centavos(p.valor_cobrado), juros: centavos(p.juros_comprador), taxa: p.taxa_prevista === '' ? null : centavos(p.taxa_prevista), bandeira: p.bandeira, vezes: p.parcelas_cartao, charge: p.charge_id, e2e: p.pix_end_to_end, por: p.registrado_por, obs: p.observacao }))
-  return { pessoas, pagamentos,
+    .map(p => ({ em: dataISO(p.pago_em), id: p.id_inscricao, nome: p.nome, forma: p.forma, credito: centavos(p.credito), cobrado: centavos(p.valor_cobrado), juros: centavos(p.juros_comprador), taxa: p.taxa_prevista === '' ? null : centavos(p.taxa_prevista), bandeira: p.bandeira, vezes: p.parcelas_cartao, charge: p.charge_id, e2e: p.pix_end_to_end, por: p.registrado_por, obs: p.observacao, teste: p.teste === 'Sim' }))
+  return { pessoas, pagamentos, posicao: posicao(d), chave: { em: dataISO(ajuste(d, 'inscricoes')?.alterado_em), por: ajuste(d, 'inscricoes')?.alterado_por || '' }, teste: ultimoTeste(d),
     transferencias: d.transferencias.map(t => ({ id: t.id_transferencia, em: dataISO(t.data_hora), de: t.de_nome, para: t.para_nome || t.para_documento, tipo: t.tipo, valor: centavos(t.valor), situacao: t.situacao, gratuidade: t.gratuidade === 'Sim', por: t.feita_por, aval: t.aval_de })).reverse(),
     historico: d.historico.slice(-400).reverse().map(h => ({ em: doSerial(h.data_hora)?.toISOString().slice(0, 16) || '', id: h.id_inscricao, nome: h.nome, acao: h.acao, detalhes: h.detalhes, por: h.feito_por })),
     conferir: conferencia(d, pessoas), pedidos_abertos: d.pedidos.filter(p => p.situacao === 'Aguardando').length, extrato_ligado: pag.temExtrato(), limite: regra.limite }
@@ -292,11 +290,63 @@ function conferencia(d, pessoas) {
   ver('Passou a vaga e depois entrou outro pagamento', pessoas.filter(p => p.pago > 0 && p.situacao !== 'Cancelada' && d.transferencias.some(t => t.de_id === p.id && t.situacao === 'Concluída' && t.tipo === 'Vaga e valor')).map(p => p.nome))
   ver('Pagamento sem inscrição', d.pagamentos.filter(p => !ids.has(p.id_inscricao)).map(p => p.nome || p.id_pagamento || 'linha ' + p._linha))
   ver('Transferência concluída para inscrição que não existe', d.transferencias.filter(t => t.situacao === 'Concluída' && (!ids.has(t.de_id) || !ids.has(t.para_id))).map(t => t.id_transferencia || 'linha ' + t._linha))
-  const ativos = pessoas.filter(p => p.situacao !== 'Transferida' && p.situacao !== 'Cancelada').map(p => p.documento)
+  const ativos = pessoas.filter(p => !p.teste && p.situacao !== 'Transferida' && p.situacao !== 'Cancelada').map(p => p.documento)
   ver('Mesmo documento em duas inscrições abertas', [...new Set(ativos.filter((x, i) => ativos.indexOf(x) !== i))])
   const entrou = d.pagamentos.reduce((s, p) => s + centavos(p.credito), 0), nasPessoas = pessoas.reduce((s, p) => s + p.pago, 0)
   if (entrou !== nasPessoas) l.push({ msg: `O que entrou (${R$(entrou)}) não bate com a soma das pessoas (${R$(nasPessoas)})`, itens: [] })
   return l
+}
+
+// Cada engrenagem do último teste, na ordem em que o dinheiro anda
+function ultimoTeste(d) {
+  const ins = d.inscricoes.findLast(i => ehTeste(i) && d.pedidos.some(p => p.id_inscricao === i.id_inscricao)) || d.inscricoes.findLast(ehTeste)
+  if (!ins) return null
+  const id = ins.id_inscricao, peds = d.pedidos.filter(p => p.id_inscricao === id), s = situacaoDe(ins, d)
+  const pg = s.pagamentos.find(p => p.order_id), ped = pg ? peds.find(p => p.order_id === pg.order_id) : peds.at(-1)
+  return { id, nome: ins.nome, passos: [
+    ['Inscrição gravada na planilha', true],
+    ['Cobrança criada no PagBank', Boolean(ped)],
+    ['Pagamento confirmado pelo PagBank', Boolean(pg)],
+    ['Aviso automático do PagBank chegou ao site', Boolean(ped?.aviso_em)],
+    ['Vaga confirmada e parcela baixada', s.pago > 0 && (!s.parcelas.length || s.parcelas[0].falta === 0)],
+    ['Valor e taxa registrados', Boolean(pg) && centavos(pg.credito) === centavos(ped?.credito) && pg.taxa_prevista !== ''],
+  ].map(([nome, ok]) => ({ nome, ok })) }
+}
+
+/* A chave das inscrições */
+function anotarAjuste(g, d, chave, valor, por) {
+  const c = ajuste(d, chave), v = { valor, alterado_em: serial(), alterado_por: por }
+  return c ? g.muda('Configuração', c._linha, v) : g.novas('Configuração', [{ chave, ...v }])
+}
+export async function mudarPosicao(papel, nova) {
+  if (papel !== 'Inscrições') throw new Erro(403, 'Só o encargo de Inscrições mexe nesta chave.')
+  if (!POSICOES.includes(nova)) throw new Erro(422, 'Escolha uma posição.')
+  if (nova === 'Ligadas') await pag.chavePublicaAoVivo().catch(() => { throw new Erro(409, 'O PagBank não respondeu. As inscrições não foram ligadas. Confira as ligações e tente de novo.') })
+  const d = await ler()
+  await anotarAjuste(gravacao(d), d, 'inscricoes', nova, papel).novas('Histórico', [nota(null, 'Chave das inscrições', nova, papel)]).grava()
+}
+let ultima = null
+export async function situacaoPublica() {
+  try { const d = await ler(); ultima = { inscricoes: posicao(d) === 'Ligadas', area: d.inscricoes.some(i => !ehTeste(i)) } } catch (e) { console.error('situação:', e.message) }
+  return ultima || { inscricoes: false, area: false } // sem resposta, fica desligado
+}
+export const posicaoAgora = async () => posicao(await ler())
+export const anotarRotina = async () => { const d = await ler(); await anotarAjuste(gravacao(d), d, 'conferencia_diaria', 'Feita', 'Site').grava() }
+
+// Confere cada ligação de verdade: grava na planilha e pergunta ao PagBank
+export async function conferirLigacoes(papel) {
+  const l = [], tenta = async (nome, fn, opcional) => { try { l.push({ nome, ok: true, detalhe: await fn() }) } catch (e) { console.error(nome, e.message); l.push({ nome, ok: false, opcional, detalhe: e instanceof Erro ? e.message : texto(e.message, 160) }) } }
+  let d
+  await tenta('Planilha: ler e gravar', async () => { d = await ler('Pedidos', 'Histórico', 'Extrato PagBank'); await anotarAjuste(gravacao(d), d, 'ultima_conferencia', 'Funcionou', papel).grava(); return 'Todas as abas e colunas no lugar.' })
+  await tenta('PagBank: conta ligada', async () => { await pag.chavePublicaAoVivo(); return oficial() ? 'Conta de verdade.' : 'Conta de teste.' })
+  await tenta('PagBank: taxa do PIX', async () => { const t = await pag.taxaPix(TOTAL); if (t === null) throw new Erro(502, 'O PagBank não informou a taxa. O pagamento funciona, só a previsão da taxa fica vazia.'); return `${R$(t)} em um PIX de ${R$(TOTAL)}.` }, true)
+  await tenta('Conferência diária', async () => { if (!process.env.CRON_SECRET) throw new Erro(503, 'Falta a variável CRON_SECRET na Vercel.'); const c = d && ajuste(d, 'conferencia_diaria'); return c ? `Última em ${dataISO(c.alterado_em).split('-').reverse().join('/')}.` : 'Configurada. Roda todo dia pela manhã.' })
+  await tenta('Extrato oficial do PagBank', async () => { if (!pag.temExtrato()) throw new Erro(503, 'Espera a credencial que o PagBank fornece. Não impede as inscrições.'); return 'Credencial configurada.' }, true)
+  return l
+}
+export async function anotarAviso(orderId) {
+  const d = await ler('Pedidos'), p = d.pedidos.find(p => p.order_id === orderId)
+  if (p && !p.aviso_em) await gravacao(d).muda('Pedidos', p._linha, { aviso_em: serial() }).grava()
 }
 
 export async function pagamentoManual(papel, f) {
@@ -307,7 +357,7 @@ export async function pagamentoManual(papel, f) {
   if (f.forma === 'Devolução' && valor > s.disponivel) throw new Erro(422, `Dá para devolver até ${R$(s.disponivel)}.`)
   if (!texto(f.observacao)) throw new Erro(422, 'Escreva de onde veio, para o registro ficar completo.')
   const v = f.forma === 'Devolução' ? -valor : valor
-  await gravacao(d).novas('Pagamentos', [{ id_pagamento: codigo('MAN', 8), pago_em: /^\d{4}-\d\d-\d\d$/.test(f.data || '') ? serial(new Date(f.data + 'T12:00:00-03:00')) : serial(), id_inscricao: ins.id_inscricao, nome: ins.nome, forma: f.forma, credito: reais(v), valor_cobrado: f.forma === 'Gratuidade' ? 0 : reais(v), registrado_em: serial(), registrado_por: papel, observacao: texto(f.observacao, 300) }])
+  await gravacao(d).novas('Pagamentos', [{ teste: ins.teste, id_pagamento: codigo('MAN', 8), pago_em: /^\d{4}-\d\d-\d\d$/.test(f.data || '') ? serial(new Date(f.data + 'T12:00:00-03:00')) : serial(), id_inscricao: ins.id_inscricao, nome: ins.nome, forma: f.forma, credito: reais(v), valor_cobrado: f.forma === 'Gratuidade' ? 0 : reais(v), registrado_em: serial(), registrado_por: papel, observacao: texto(f.observacao, 300) }])
     .novas('Histórico', [nota(ins, 'Registro manual', `${f.forma} ${R$(valor)}. ${texto(f.observacao, 300)}`, papel)]).grava()
 }
 export async function decidirTransferencia(papel, idT, acao) {
@@ -325,9 +375,8 @@ export async function mudarInscricao(papel, id, acao, motivo) {
   const d = await ler(), ins = porId(d, id), g = gravacao(d)
   if (acao === 'cancelar') { if (!texto(motivo)) throw new Erro(422, 'Escreva o motivo.'); g.muda('Inscrições', ins._linha, { situacao_manual: 'Cancelada' }) }
   else if (acao === 'reativar') g.muda('Inscrições', ins._linha, { situacao_manual: '' })
-  else if (acao === 'senha') { if (!/^\d{4}$/.test(motivo || '')) throw new Erro(422, 'A senha tem 4 números.'); g.muda('Inscrições', ins._linha, { senha_transferencia: guardarSenha(id, motivo), tentativas_senha: 0 }) }
   else throw new Erro(400, 'Não entendi o pedido.')
-  await g.novas('Histórico', [nota(ins, { cancelar: 'Cancelada', reativar: 'Reativada', senha: 'Senha trocada' }[acao], acao === 'senha' ? '' : texto(motivo, 300), papel)]).grava()
+  await g.novas('Histórico', [nota(ins, { cancelar: 'Cancelada', reativar: 'Reativada' }[acao], texto(motivo, 300), papel)]).grava()
 }
 
 // Procura no PagBank os pedidos sem resposta. Pega o que um aviso perdido deixaria para trás.

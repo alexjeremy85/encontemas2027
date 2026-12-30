@@ -1,13 +1,10 @@
 // O que toda rota usa: respostas, limite de tentativas e passes assinados.
 import { createHmac, timingSafeEqual } from 'node:crypto'
-import evento from '../evento.mjs'
 
 export class Erro extends Error { constructor(status, msg, extra) { super(msg); this.status = status; this.extra = extra } }
 export const responder = (corpo, status = 200, cab = {}) => new Response(JSON.stringify(corpo), { status, headers: { 'content-type': 'application/json; charset=utf-8', 'cache-control': 'no-store', ...cab } })
 
 export const oficial = () => process.env.VERCEL_ENV === 'production'
-export const abertas = () => !oficial() || evento.inscricoes_abertas
-export const areaAberta = () => !oficial() || evento.inscricoes_abertas || evento.parcelas_abertas
 
 const segredo = () => { const s = process.env.SEGREDO_DO_SITE; if (!s || s.length < 32) throw new Erro(503, 'O site ainda não foi configurado.'); return s }
 export const hmac = t => createHmac('sha256', segredo()).update(t).digest('base64url')
@@ -24,6 +21,10 @@ export function abrirPasse(t, tipo) {
   }
   throw new Erro(401, 'Por segurança, entre de novo.')
 }
+
+// A equipe entra por um cookie que o JavaScript da página não lê
+export const encargoDe = req => abrirPasse(/(?:^|; )__Host-equipe=([^;]+)/.exec(req.headers.get('cookie') || '')?.[1], 'equipe').encargo
+export const ehEquipe = req => { try { return Boolean(encargoDe(req)) } catch { return false } }
 
 const vezes = new Map()
 export function limitar(chave, max, minutos = 1) {

@@ -7,10 +7,10 @@ import { extname } from 'node:path'
 import * as sim from './simuladores.mjs'
 
 execFileSync('node', ['montar.mjs'], { env: { ...process.env, MODO_TESTE: '1' }, stdio: 'inherit' })
-sim.ambiente(); sim.ligar()
+sim.ambiente(); sim.ligar(); if (process.env.POSICAO) sim.ligar_chave(process.env.POSICAO)
 if (process.env.CHAVE_CARTAO) sim.banco.chave = process.env.CHAVE_CARTAO
 const rotas = {}
-for (const n of ['inscricao', 'area', 'pagar', 'admin', 'aviso-pagbank', 'rotina']) rotas['/api/' + n] = await import(`../api/${n}.js`)
+for (const n of ['inscricao', 'situacao', 'area', 'pagar', 'admin', 'aviso-pagbank', 'rotina']) rotas['/api/' + n] = await import(`../api/${n}.js`)
 const tipos = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript', '.css': 'text/css', '.svg': 'image/svg+xml', '.woff2': 'font/woff2', '.json': 'application/json' }
 const regras = JSON.parse(readFileSync('vercel.json')).headers.flatMap(h => (h.source === '/(.*)' ? h.headers : []))
 const porta = process.env.PORT || 4173

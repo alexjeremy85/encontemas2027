@@ -1,12 +1,14 @@
-import { $, $$, apontar, chamar, evento, guardar, limpar, mascaraCpf, moeda, ocupado, recado } from './comum.js'
+import { $, $$, apontar, chamar, deVerdade, evento, guardar, limpar, mascaraCpf, moeda, ocupado, recado } from './comum.js'
 import { cpfValido, dataBR, digitos, dividir, hoje, vencimentos } from './calculo.js'
 import { cartao, pix } from './pagamento.js'
 
 const f = $('#ficha'), seguir = $('#seguir'), voltar = $('#voltar'), TOTAL = evento.valor * 100
-let passo = 1
+let passo = 1, teste = false
+// No teste, cada parcela custa R$ 1,00
+const valores = n => (teste ? Array(n).fill(100) : dividir(TOTAL, n))
 const tipo = () => f.elements.documento_tipo.value, forma = () => f.elements.forma.value
 
-$('#parcelas').innerHTML = Array.from({ length: evento.max_pix }, (_, i) => `<option value="${i + 1}">${i ? `${i + 1} vezes de ${moeda(dividir(TOTAL, i + 1)[0])}` : 'À vista'}</option>`).join('')
+const opcoes = () => ($('#parcelas').innerHTML = Array.from({ length: evento.max_pix }, (_, i) => `<option value="${i + 1}">${i ? `${i + 1} vezes de ${moeda(valores(i + 1)[0])}` : 'À vista'}</option>`).join(''))
 
 function mostrar(n, foco = true) {
   passo = n
@@ -23,14 +25,13 @@ function atualizar() {
   $$('[data-soube]', f).forEach(x => (x.hidden = !f.como_soube.value.startsWith(x.dataset.soube)))
   $$('[data-forma]', f).forEach(x => (x.hidden = x.dataset.forma !== forma()))
   const n = +f.parcelas.value; $('#campo-dia').hidden = n === 1
-  const v = dividir(TOTAL, n)
+  const v = valores(n)
   $('#previa').innerHTML = n === 1 ? '' : vencimentos(n, +f.dia.value).map((d, i) => `<li><span>${d === hoje() ? 'Hoje' : dataBR(d)}</span><b>${moeda(v[i])}</b></li>`).join('')
   if (passo === 3) seguir.textContent = forma() === 'Transferência' ? 'Fazer inscrição' : 'Fazer inscrição e pagar'
 }
 f.addEventListener('change', atualizar)
 f.documento.addEventListener('input', () => { if (tipo() === 'CPF') f.documento.value = mascaraCpf(f.documento.value) })
 f.elements.documento_tipo.forEach(r => r.addEventListener('change', () => { f.documento.value = '' }))
-f.senha.addEventListener('input', () => (f.senha.value = digitos(f.senha.value)))
 f.telefone.addEventListener('input', () => {
   if (digitos(f.cod_pais.value) !== '55') return
   const d = digitos(f.telefone.value).slice(0, 11)
@@ -45,7 +46,6 @@ function conferir(n) {
     if (digitos(v('telefone')).length < (br ? 10 : 6)) e.telefone = br ? 'Escreva o DDD e o número.' : 'Confira o telefone.'
     if (!/^[^\s@]+@[^\s@]+\.[a-z]{2,}$/i.test(v('email'))) e.email = 'Confira o e-mail.'
     if (v('cidade_pais').length < 2) e.cidade_pais = 'Escreva sua cidade.'
-    if (!/^\d{4}$/.test(v('senha'))) e.senha = 'Crie uma senha de 4 números.'
   }
   if (n === 2 && !v('como_soube')) e.como_soube = 'Escolha uma opção.'
   if (n === 3) {
@@ -72,7 +72,7 @@ f.onsubmit = async ev => {
       // A inscrição já está feita: daqui em diante, um erro no pagamento não pede tudo de novo
       f.hidden = true; $('.passos').hidden = true; $('#ja').hidden = true; $('h1').textContent = 'Inscrição feita'
       if (dados.forma === 'Transferência') return location.assign('minha-inscricao')
-      if (dados.forma === 'Cartão') return cartao({ valor: TOTAL })
+      if (dados.forma === 'Cartão') return cartao({ valor: teste ? 100 : TOTAL })
       try { await pix({ estrangeiro: dados.documento_tipo === 'Passaporte' }) } catch { location.assign('minha-inscricao') }
     })
   } catch (x) {
@@ -82,4 +82,17 @@ f.onsubmit = async ev => {
   }
 }
 $('[data-abre]').onclick = () => { $('#termo').showModal(); $('#termo').scrollTop = 0 }; $('[data-fecha]').onclick = () => $('#termo').close()
-atualizar(); mostrar(1, false)
+
+// O formulário só aparece com a chave ligada, ou para a equipe no modo de teste
+const porta = $('#porta')
+async function abrir() {
+  let s = {}
+  try { s.aberta = (await (await fetch('/api/situacao')).json()).inscricoes } catch { /* a pergunta seguinte decide */ }
+  if (!s.aberta) s = await chamar('inscricao', { acao: 'situacao' })
+  if (!s.aberta && !s.teste) return (porta.innerHTML = 'As inscrições não estão abertas agora. <a href="./#inscricoes">Voltar para o site</a>')
+  teste = s.teste === true
+  if (teste) { porta.className = 'recado'; porta.textContent = `Modo de teste: só a equipe vê.${deVerdade ? ' O pagamento é de verdade, R$ 1,00 por parcela.' : ''}`; $('#preco').textContent = 'R$ 1,00 por parcela' } else porta.hidden = true
+  for (const x of [f, $('.passos'), $('#ja')]) x.hidden = false
+  opcoes(); atualizar(); mostrar(1, false)
+}
+abrir().catch(x => (porta.textContent = x.message))

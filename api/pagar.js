@@ -1,8 +1,7 @@
-import { Erro, abrirPasse, areaAberta, limitar, rota } from '../servidor/http.mjs'
+import { Erro, abrirPasse, limitar, rota } from '../servidor/http.mjs'
 import * as r from '../servidor/registro.mjs'
 
 export const POST = rota(async f => {
-  if (!areaAberta()) throw new Erro(403, 'As inscrições ainda não abriram.')
   const { id } = abrirPasse(f.passe, 'area')
   if (f.acao === 'conferir') {
     limitar('conferir:' + id, 30)

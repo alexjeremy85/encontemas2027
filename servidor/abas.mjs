@@ -9,16 +9,16 @@ const doc = {
     ['documento_tipo', 't'], ['documento_numero', 't'], ['email', 't'], ['cod_pais', 't'], ['telefone', 't'], ['cidade_pais', 't'], ['grupo_escolha', 't'], ['csa', 't'],
     ['possui_deficiencia', 't'], ['descricao_necessidades', 't'], ['interesse_transfer', 't'], ['grupo_pessoas_observacoes', 't'],
     ['como_soube', 't'], ['como_soube_dia_whatsapp', 't'], ['indicado_por', 't'], ['maior_idade', 't'], ['aceite_lgpd', 't'], ['aceite_desistencia', 't'],
-    ['senha_transferencia', 't'], ['tentativas_senha', 'n'],
+    ['teste', 't'],
   ],
   'Parcelas': [
-    ['id_parcela', 't'], ['id_inscricao', 't'], ['nome', 't'], ['numero', 'n'], ['total_parcelas', 'n'], ['vencimento', 'd'], ['valor', '$'], ['falta', '$', 'f'], ['situacao', 't', 'f'], ['cancelada', 't'],
+    ['id_parcela', 't'], ['id_inscricao', 't'], ['nome', 't'], ['numero', 'n'], ['total_parcelas', 'n'], ['vencimento', 'd'], ['valor', '$'], ['falta', '$', 'f'], ['situacao', 't', 'f'], ['cancelada', 't'], ['teste', 't'],
   ],
   'Pagamentos': [
     ['id_pagamento', 't'], ['pago_em', 'h'], ['id_inscricao', 't'], ['nome', 't'], ['forma', 't'], ['credito', '$'], ['valor_cobrado', '$'], ['juros_comprador', '$'],
     ['taxa_prevista', '$'], ['liquido_previsto', '$'], ['parcela_pedida', 'n'], ['parcelas_cartao', 'n'], ['bandeira', 't'], ['cartao_final', 't'], ['pagador_nome', 't'], ['pagador_documento', 't'],
     ['situacao_pagbank', 't'], ['codigo_resposta', 't'], ['mensagem_resposta', 't'], ['referencia_pagbank', 't'], ['autorizacao', 't'], ['nsu', 't'],
-    ['pix_end_to_end', 't'], ['pix_notificacao', 't'], ['order_id', 't'], ['charge_id', 't'], ['referencia_pedido', 't'], ['criado_em', 'h'], ['registrado_em', 'h'], ['registrado_por', 't'], ['observacao', 't'],
+    ['pix_end_to_end', 't'], ['pix_notificacao', 't'], ['order_id', 't'], ['charge_id', 't'], ['referencia_pedido', 't'], ['criado_em', 'h'], ['registrado_em', 'h'], ['registrado_por', 't'], ['observacao', 't'], ['teste', 't'],
   ],
   'Transferências': [
     ['id_transferencia', 't'], ['data_hora', 'h'], ['de_id', 't'], ['de_nome', 't'], ['para_id', 't'], ['para_nome', 't'], ['para_documento', 't'], ['tipo', 't'], ['valor', '$'], ['situacao', 't'],
@@ -26,9 +26,11 @@ const doc = {
   ],
   'Pedidos': [
     ['data_hora', 'h'], ['referencia', 't'], ['order_id', 't'], ['id_inscricao', 't'], ['nome', 't'], ['forma', 't'], ['parcela_pedida', 'n'], ['credito', '$'], ['valor_cobrado', '$'], ['juros_comprador', '$'],
-    ['parcelas_cartao', 'n'], ['taxa_prevista', '$'], ['vence_em', 'h'], ['situacao', 't'], ['conferido_em', 'h'],
+    ['parcelas_cartao', 'n'], ['taxa_prevista', '$'], ['vence_em', 'h'], ['situacao', 't'], ['conferido_em', 'h'], ['aviso_em', 'h'],
   ],
   'Histórico': [['data_hora', 'h'], ['id_inscricao', 't'], ['nome', 't'], ['acao', 't'], ['detalhes', 't'], ['feito_por', 't']],
+  // A chave de liga e desliga mora aqui. A página da equipe muda; o site só obedece.
+  'Configuração': [['chave', 't'], ['valor', 't'], ['alterado_em', 'h'], ['alterado_por', 't']],
   // Campos com o nome que o PagBank dá no extrato oficial (EDI)
   'Extrato PagBank': [
     ['chave', 't'], ['dia', 'd'], ['extrato', 't'], ['id_inscricao', 't'], ['charge_id', 't'],

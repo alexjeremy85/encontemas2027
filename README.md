@@ -43,7 +43,13 @@ Para trocar, cole o id do YouTube em `videos`, no `evento.mjs`. Vídeo de retros
 
 ## Inscrições
 
-Ficam fechadas no endereço oficial enquanto `inscricoes_abertas` for `false` no `evento.mjs`. Na prévia da Vercel aparecem abertas, com o ambiente de teste do PagBank. `parcelas_abertas: true` mantém a área de quem já se inscreveu depois que as inscrições fecharem.
+Liga e desliga na página `/administracao`, com a senha do encargo de Inscrições, sem publicar o site de novo:
+
+- **Desligadas**: ninguém se inscreve. Quem já se inscreveu continua vendo e pagando. É assim que o site começa, e é assim que fica se a planilha não responder.
+- **Em teste**: só quem entrou na página da equipe vê o formulário. O pagamento é de verdade, R$ 1,00 por parcela. As inscrições ficam marcadas como teste e fora das contagens.
+- **Ligadas**: o formulário aparece para todo mundo.
+
+A posição fica na aba Configuração da planilha. O resto do site espera até 20 segundos para perceber a mudança.
 
 - `paginas.mjs`, `estatico/*.js` e `estatico/formulario.css`: as telas `/inscricao`, `/minha-inscricao` e `/administracao`.
 - `api/`: as rotas. `servidor/`: as regras. Valor, vagas, parcelas e pagamento são sempre decididos no servidor.
@@ -65,15 +71,15 @@ node testes/servidor.mjs
 
 ### Variáveis de ambiente (Vercel, Settings, Environment Variables)
 
-Chaves e senhas nunca entram neste repositório. Use valores diferentes em Preview e Production.
+Chaves e senhas nunca entram neste repositório. Só as de Production são necessárias. Se usar Preview, ponha lá a conta de teste do PagBank e outra planilha.
 
 | Nome | Para quê |
 | --- | --- |
 | `PAGBANK_ENV` | `sandbox` em Preview, `production` em Production. O site recusa a mistura. |
 | `PAGBANK_TOKEN` | Token do PagBank do mesmo ambiente |
 | `GOOGLE_SERVICE_ACCOUNT_JSON` | Conta de serviço que grava na planilha |
-| `GOOGLE_SHEETS_SPREADSHEET_ID` | Planilha: uma de teste em Preview, a oficial em Production |
-| `SEGREDO_DO_SITE` | Texto aleatório de 32 letras ou mais. Não mude depois de abrir: as senhas de transferência dependem dele. |
+| `GOOGLE_SHEETS_SPREADSHEET_ID` | O código da planilha, que fica no endereço dela |
+| `SEGREDO_DO_SITE` | Texto aleatório de 32 letras ou mais |
 | `SENHA_INSCRICOES`, `SENHA_COORDENACAO`, `SENHA_TESOURARIA` | Entrada da equipe, 10 letras ou mais |
 | `CRON_SECRET` | Protege a conferência diária |
 | `PAGBANK_EDI_USUARIO`, `PAGBANK_EDI_TOKEN` | Extrato oficial, opcional |

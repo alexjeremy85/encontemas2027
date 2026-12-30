@@ -46,8 +46,9 @@ const termo = e => `<dialog class="janela" id="termo" aria-labelledby="termo-tit
 
 export const formulario = (e, teste) => base(e, { titulo: 'Inscrição', script: 'inscricao.js', teste, corpo: `
 <h1>Inscrição</h1>
-<ol class="passos" aria-label="Etapas"><li aria-current="step">Seus dados</li><li>O evento</li><li>Pagamento</li></ol>
-<form id="ficha" novalidate>
+<p id="porta" role="status">Um instante…</p>
+<ol class="passos" hidden aria-label="Etapas"><li aria-current="step">Seus dados</li><li>O evento</li><li>Pagamento</li></ol>
+<form id="ficha" novalidate hidden>
 <p class="recado" role="alert" hidden></p>
 <fieldset data-passo="1"><legend>Seus dados</legend>
 ${campo('nome', 'Nome completo ou nome social', 'autocomplete="name" maxlength="100"')}
@@ -56,7 +57,6 @@ ${campo('documento', 'Número do CPF', 'inputmode="numeric" autocomplete="off" m
 <div class="lado telefone">${campo('cod_pais', 'País', 'inputmode="tel" value="+55" maxlength="5" autocomplete="tel-country-code"', { classe: 'curto' })}${campo('telefone', 'Celular com WhatsApp', 'type="tel" inputmode="tel" autocomplete="tel-national" maxlength="20" placeholder="(11) 99999-9999"')}</div>
 ${campo('email', 'E-mail', 'type="email" inputmode="email" autocomplete="email" maxlength="120"', { dica: 'O PagBank exige para registrar a cobrança. Não enviamos e-mails.' })}
 ${campo('cidade_pais', 'Cidade e estado, ou país', 'autocomplete="address-level2" maxlength="80"')}
-${campo('senha', 'Crie uma senha de 4 números', 'type="password" inputmode="numeric" maxlength="4" autocomplete="off"', { dica: 'Só será pedida se um dia você quiser transferir sua inscrição.', classe: 'curta' })}
 </fieldset>
 <fieldset data-passo="2" hidden><legend>O evento</legend>
 <div class="lado">${campo('grupo_escolha', 'Grupo de escolha', 'maxlength="100"', { opcional: true })}${campo('csa', 'CSA', 'maxlength="100"', { opcional: true })}</div>
@@ -69,7 +69,7 @@ ${marca('interesse_transfer', 'Tenho interesse no transfer, um serviço pago à 
 <div class="campo" data-soube="Indicação" hidden><label for="indicado_por">Quem indicou? <i>opcional</i></label><input id="indicado_por" name="indicado_por" maxlength="100"></div>
 </fieldset>
 <fieldset data-passo="3" hidden><legend>Pagamento</legend>
-<p class="valor">${e.preco.replace(/ à vista$/, '')}</p>
+<p class="valor" id="preco">${e.preco.replace(/ à vista$/, '')}</p>
 <div class="escolhas campo" id="forma" role="radiogroup" aria-label="Como você quer pagar">
 ${cartao('forma', 'PIX', 'PIX', `Até ${maximoPix(e.inscricao)} vezes, sem juros`)}
 ${cartao('forma', 'Cartão', 'Cartão de crédito', `Até ${e.inscricao.cartao_parcelas} vezes, com as taxas do cartão`)}
@@ -86,16 +86,16 @@ ${marca('aceite_desistencia', 'Sei que, se eu desistir, o valor pago não é dev
 </div></fieldset>
 <div class="rodape"><button type="button" class="link" id="voltar" hidden>Voltar</button><button type="submit" class="botao" id="seguir">Continuar</button></div>
 </form>
-<p class="ja" id="ja">Já se inscreveu? <a href="minha-inscricao">Ver minha inscrição</a></p>
+<p class="ja" id="ja" hidden>Já se inscreveu? <a href="minha-inscricao">Ver minha inscrição</a></p>
 <section id="cobranca" hidden></section>
 ${termo(e)}` })
 
-export const minhaInscricao = (e, teste, abertas) => base(e, { titulo: 'Minha inscrição', script: 'minha-inscricao.js', teste, corpo: `
+export const minhaInscricao = (e, teste) => base(e, { titulo: 'Minha inscrição', script: 'minha-inscricao.js', teste, corpo: `
 <h1>Minha inscrição</h1>
 <form id="entrar" novalidate><p class="recado" role="alert" hidden></p>
 ${campo('documento', 'CPF ou passaporte', 'autocomplete="off" maxlength="20"')}
 <div class="rodape"><button class="botao">Entrar</button></div>
-${abertas ? '<p class="ja">Ainda não se inscreveu? <a href="inscricao">Fazer inscrição</a></p>' : ''}</form>
+</form>
 <div id="area" hidden></div><section id="cobranca" hidden></section>` })
 
 export const administracao = (e, teste) => base(e, { titulo: 'Equipe', script: 'administracao.js', teste, classe: 'equipe', corpo: `

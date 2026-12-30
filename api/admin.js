@@ -1,4 +1,4 @@
-import { Erro, abrirPasse, confere, hmac, ip, limitar, passe, responder, rota } from '../servidor/http.mjs'
+import { Erro, confere, encargoDe, hmac, ip, limitar, passe, responder, rota } from '../servidor/http.mjs'
 import * as r from '../servidor/registro.mjs'
 
 // Uma senha por encargo, para o registro dizer quem fez
@@ -15,15 +15,17 @@ export const POST = rota(async (f, req) => {
     return responder({ encargo: f.encargo }, 200, { 'set-cookie': biscoito(passe({ tipo: 'equipe', encargo: f.encargo }, 8), 8 * 3600) })
   }
   if (f.acao === 'sair') return responder({}, 200, { 'set-cookie': biscoito('', 0) })
-  const { encargo } = abrirPasse(/(?:^|; )__Host-equipe=([^;]+)/.exec(req.headers.get('cookie') || '')?.[1], 'equipe')
+  const encargo = encargoDe(req)
   let extra = {}
   switch (f.acao) {
     case 'ver': break
     case 'pagamento': await r.pagamentoManual(encargo, f); break
     case 'transferir': await r.transferir(String(f.id), f, encargo); break
     case 'aval': case 'desfazer': await r.decidirTransferencia(encargo, f.transferencia, f.acao); break
-    case 'cancelar': case 'reativar': case 'senha': await r.mudarInscricao(encargo, String(f.id), f.acao, f.motivo); break
+    case 'cancelar': case 'reativar': await r.mudarInscricao(encargo, String(f.id), f.acao, f.motivo); break
     case 'conferir': extra = { conferidos: await r.conferirAbertos() }; break
+    case 'posicao': await r.mudarPosicao(encargo, f.valor); break
+    case 'ligacoes': return { ligacoes: await r.conferirLigacoes(encargo) } // antes do painel: funciona mesmo com a planilha fora
     default: throw new Erro(400, 'Não entendi o pedido.')
   }
   return { encargo, ...extra, ...await r.painel() }

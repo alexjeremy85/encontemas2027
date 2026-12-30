@@ -34,10 +34,6 @@ export default {
   preco_condicao: 'com opções de parcelamento',
   cartaz: 'cartaz-encontemas-2027.jpg',
 
-  // Só valem no endereço oficial. Na prévia da Vercel e nos testes tudo aparece aberto, sem cobrança de verdade.
-  inscricoes_abertas: false,
-  parcelas_abertas: false,
-
   inscricao: {
     valor: 450, // em reais; é daqui que o servidor calcula toda cobrança
     limite: 300, // ao chegar neste número o formulário fecha

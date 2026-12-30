@@ -4,23 +4,18 @@ import evento from './evento.mjs'
 import pagina, { limites, lugar } from './pagina.mjs'
 import { administracao, formulario, minhaInscricao } from './paginas.mjs'
 
-// No endereço oficial vale o que está no evento.mjs. Na prévia da Vercel e com MODO_TESTE=1 tudo aparece aberto.
+// A prévia da Vercel usa a conta de teste do PagBank. Ligar e desligar as inscrições é na página da equipe, sem publicar de novo.
 const teste = process.env.VERCEL_ENV === 'preview' || process.env.MODO_TESTE === '1'
-const abertas = teste || evento.inscricoes_abertas
-const area = abertas || evento.parcelas_abertas
 
 rmSync('publico', { recursive: true, force: true })
 mkdirSync('publico')
 cpSync('estatico', 'publico', { recursive: true })
-writeFileSync('publico/index.html', pagina(evento, abertas))
+writeFileSync('publico/index.html', pagina(evento))
 
-// Fechada, cada página só leva para a parte de inscrições do site
-const fechada = '<!DOCTYPE html><meta charset="utf-8"><meta name="robots" content="noindex"><title>Inscrições</title><meta http-equiv="refresh" content="0;url=/#inscricoes"><a href="/#inscricoes">Ir para o site</a>'
-writeFileSync('publico/inscricao.html', abertas ? formulario(evento, teste) : fechada)
-writeFileSync('publico/minha-inscricao.html', area ? minhaInscricao(evento, teste, abertas) : fechada)
-writeFileSync('publico/administracao.html', area ? administracao(evento, teste) : fechada)
-if (area) cpSync('servidor/calculo.mjs', 'publico/calculo.js')
-else for (const f of ['formulario.css', 'inscricao.js', 'pagamento.js', 'minha-inscricao.js', 'administracao.js', 'comum.js']) rmSync('publico/' + f, { force: true })
+writeFileSync('publico/inscricao.html', formulario(evento, teste))
+writeFileSync('publico/minha-inscricao.html', minhaInscricao(evento, teste))
+writeFileSync('publico/administracao.html', administracao(evento, teste))
+cpSync('servidor/calculo.mjs', 'publico/calculo.js')
 
 const [inicio, fim] = limites(evento)
 const texto = t => t.replace(/[\\;,]/g, '\\$&')
@@ -31,4 +26,4 @@ writeFileSync(`publico/encontemas-${evento.ano}.ics`, [
   `SUMMARY:${texto(`${evento.edicao} ${evento.nome}`)}`, `LOCATION:${texto(lugar(evento))}`, `URL:${evento.endereco_site}`,
   'END:VEVENT', 'END:VCALENDAR', '',
 ].join('\r\n'))
-console.log(`site montado em publico/, inscrições ${abertas ? 'abertas' : 'fechadas'}${teste ? ' (modo de teste)' : ''}`)
+console.log('site montado em publico/')

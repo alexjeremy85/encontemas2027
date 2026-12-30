@@ -7,6 +7,11 @@ const { cpfValido, digitos, hoje } = calculo
 
 export const regra = evento.inscricao
 export const maximoPix = agora => calculo.maximoPix(regra, agora)
+// Desligadas: ninguém se inscreve. Teste: só a equipe, a R$ 1,00 por parcela. Ligadas: todo mundo.
+export const POSICOES = ['Desligadas', 'Teste', 'Ligadas']
+export const ajuste = (d, chave) => d.configuracao.find(c => c.chave === chave)
+export const posicao = d => { const v = String(ajuste(d, 'inscricoes')?.valor ?? '').trim(); return POSICOES.includes(v) ? v : 'Desligadas' }
+export const REAL = 100
 export const TOTAL = Math.round(regra.valor * 100)
 export const centavos = v => Math.round((Number(v) || 0) * 100)
 export const reais = c => c / 100
@@ -53,7 +58,9 @@ export function situacaoDe(ins, d) {
     proxima: encerrada ? null : parcelas.find(p => p.falta > 0) || null }
 }
 
-export function acharInscricao(doc, d) {
-  const minhas = d.inscricoes.filter(i => i.documento_numero && igual(i.documento_numero, doc))
+// Inscrição de teste nunca se mistura com as de verdade
+export const ehTeste = i => i?.teste === 'Sim'
+export function acharInscricao(doc, d, teste = false) {
+  const minhas = d.inscricoes.filter(i => i.documento_numero && igual(i.documento_numero, doc) && ehTeste(i) === teste)
   return minhas.findLast(i => !situacaoDe(i, d).encerrada) || minhas.at(-1) || null
 }

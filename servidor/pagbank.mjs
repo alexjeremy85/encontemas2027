@@ -24,9 +24,10 @@ async function chamar(caminho, corpo) {
 }
 
 export const consultar = pedido => chamar('/orders/' + encodeURIComponent(pedido))
+export const chavePublicaAoVivo = async () => (await chamar('/public-keys/card')).public_key
 export async function chavePublica() {
   if (process.env.PAGBANK_PUBLIC_KEY) return process.env.PAGBANK_PUBLIC_KEY
-  return (await chamar('/public-keys/card')).public_key
+  return chavePublicaAoVivo()
 }
 
 // O que o evento paga ao PagBank por um PIX. Só informa o relatório: se falhar, o pagamento segue.

@@ -6,6 +6,7 @@ const { cpfValido, dividir, vencimentos, maximoPix, dataBR, serial, situacaoDe }
 const { valorNoCartao } = await import('../servidor/pagbank.mjs')
 const rotas = Object.fromEntries(await Promise.all(['inscricao', 'area', 'pagar', 'admin'].map(async n => [n, (await import(`../api/${n}.js`)).POST])))
 const { POST: avisar } = await import('../api/aviso-pagbank.js')
+const { GET: situacao } = await import('../api/situacao.js')
 const { GET: rotina } = await import('../api/rotina.js')
 const { ler } = await import('../servidor/planilha.mjs')
 
@@ -14,7 +15,7 @@ const chamar = async (rota, corpo, cab = {}) => {
   const r = await rotas[rota](new Request('http://localhost/api/' + rota, { method: 'POST', body: JSON.stringify(corpo), headers: { 'x-real-ip': '10.0.0.' + n++, ...cab } }))
   return { status: r.status, cookie: r.headers.get('set-cookie'), ...await r.json() }
 }
-const ficha = (k, x = {}) => ({ nome: `Pessoa Teste ${k}`, documento_tipo: 'CPF', documento: sim.CPF(k), email: `p${k}@exemplo.com`, cod_pais: '55', telefone: '11999990000', cidade_pais: 'São Paulo', como_soube: 'WhatsApp', senha: '1234', maior_idade: true, aceite_lgpd: true, aceite_desistencia: true, forma: 'PIX', parcelas: 1, ...x })
+const ficha = (k, x = {}) => ({ nome: `Pessoa Teste ${k}`, documento_tipo: 'CPF', documento: sim.CPF(k), email: `p${k}@exemplo.com`, cod_pais: '55', telefone: '11999990000', cidade_pais: 'São Paulo', como_soube: 'WhatsApp', maior_idade: true, aceite_lgpd: true, aceite_desistencia: true, forma: 'PIX', parcelas: 1, ...x })
 const novo = async (k, x) => { const r = await chamar('inscricao', ficha(k, x)); assert.equal(r.status, 200, JSON.stringify(r)); return r }
 const pix = async (p, x = {}) => { const r = await chamar('pagar', { acao: 'pix', passe: p.passe, ...x }); assert.equal(r.status, 200, JSON.stringify(r)); return r }
 const paga = async (p, x) => { const r = await pix(p, x); await avisar(sim.aviso(sim.pagarNoBanco(r.pedido))); return r }
@@ -106,8 +107,8 @@ test('cartão cobrado com a planilha fora do ar: a tela não manda pagar de novo
 })
 
 test('recusa dados errados, repetidos e fórmulas digitadas', async () => {
-  const r = await chamar('inscricao', ficha(8, { documento: '12345678900', nome: 'Só', senha: '12', aceite_lgpd: false, parcelas: 12 }))
-  assert.equal(r.status, 422); assert.deepEqual(Object.keys(r.campos).sort(), ['aceite_lgpd', 'dia', 'documento', 'nome', 'parcelas', 'senha'])
+  const r = await chamar('inscricao', ficha(8, { documento: '12345678900', nome: 'Só', aceite_lgpd: false, parcelas: 12 }))
+  assert.equal(r.status, 422); assert.deepEqual(Object.keys(r.campos).sort(), ['aceite_lgpd', 'dia', 'documento', 'nome', 'parcelas'])
   await novo(8, { nome: '=IMPORTXML("http://x") Teste' }); assert.equal(sim.tabela('Inscrições')[0].nome, '=IMPORTXML("http://x") Teste'); assert.ok(!sim.planilha.abas['Inscrições'][1][2].f)
   assert.equal((await chamar('inscricao', ficha(8))).status, 409)
 })
@@ -120,11 +121,10 @@ test('passaporte se inscreve e paga com o CPF de quem paga', async () => {
   assert.equal((await chamar('area', { acao: 'entrar', documento: 'AB-123456' })).area.situacao, 'Quitada')
 })
 
-test('transferência: senha, aceite, parte do valor, parcelas do resto, cadeia', async () => {
+test('transferência: aceite, parte do valor, parcelas do resto, cadeia', async () => {
   const a = await novo(10, { parcelas: 10, dia: 5 }); for (let k = 0; k < 3; k++) await paga(a)
-  const f = { acao: 'transferir', passe: a.passe, tipo: 'Vaga e valor', para_documento: sim.CPF(11), senha: '0000' }
-  assert.equal((await chamar('area', f)).status, 422); assert.equal(sim.tabela('Inscrições')[0].tentativas_senha, 1)
-  assert.equal((await chamar('area', { ...f, senha: '1234' })).situacao, 'Aguardando aceite')
+  const f = { acao: 'transferir', passe: a.passe, tipo: 'Vaga e valor', para_documento: sim.CPF(11) }
+  assert.equal((await chamar('area', f)).situacao, 'Aguardando aceite')
   assert.equal((await ver(a)).pago, 13500) // ainda é de quem doa
   const b = await novo(11, { forma: 'Transferência' }); let s = await ver(b); assert.equal(s.esperando[0].valor, 13500); assert.equal(s.esperando[0].de, 'Pessoa')
   await chamar('area', { acao: 'aceitar', passe: b.passe, transferencia: s.esperando[0].id })
@@ -134,8 +134,8 @@ test('transferência: senha, aceite, parte do valor, parcelas do resto, cadeia',
   assert.deepEqual(s.parcelas.map(x => [x.valor, x.situacao === 'Paga']), [[13500, true], [10500, false], [10500, false], [10500, false]])
   await paga(b); assert.equal((await ver(b)).proxima.numero, 3)
   const c = await novo(12); await paga(await novo(13)) // parte do valor
-  assert.equal((await chamar('area', { acao: 'transferir', passe: b.passe, tipo: 'Só o valor', valor: 99999, para_documento: sim.CPF(12), senha: '1234' })).status, 422)
-  await chamar('area', { acao: 'transferir', passe: b.passe, tipo: 'Só o valor', valor: 4000, para_documento: sim.CPF(12), senha: '1234' })
+  assert.equal((await chamar('area', { acao: 'transferir', passe: b.passe, tipo: 'Só o valor', valor: 99999, para_documento: sim.CPF(12) })).status, 422)
+  await chamar('area', { acao: 'transferir', passe: b.passe, tipo: 'Só o valor', valor: 4000, para_documento: sim.CPF(12) })
   await chamar('area', { acao: 'aceitar', passe: c.passe, transferencia: (await ver(c)).esperando[0].id })
   assert.equal((await ver(b)).pago, 20000); assert.equal((await ver(c)).pago, 4000); assert.equal((await ver(b)).situacao, 'Confirmada')
   const adm = await equipe({ acao: 'ver' }); assert.deepEqual(adm.conferir, [])
@@ -147,24 +147,16 @@ test('transferência: senha, aceite, parte do valor, parcelas do resto, cadeia',
 
 test('parcela paga durante a espera vai junto; paga depois, a equipe é avisada', async () => {
   const a = await novo(50, { parcelas: 10, dia: 5 }), b = await novo(51, { forma: 'Transferência' }); await paga(a); const velho = await pix(a)
-  await chamar('area', { acao: 'transferir', passe: a.passe, tipo: 'Vaga e valor', para_documento: sim.CPF(51), senha: '1234' })
+  await chamar('area', { acao: 'transferir', passe: a.passe, tipo: 'Vaga e valor', para_documento: sim.CPF(51) })
   await paga(a); await chamar('area', { acao: 'aceitar', passe: b.passe, transferencia: (await ver(b)).esperando[0].id })
   assert.equal((await ver(b)).pago, 9000); assert.equal((await ver(a)).situacao, 'Transferida'); assert.deepEqual((await equipe({ acao: 'ver' })).conferir, [])
   await avisar(sim.aviso(sim.pagarNoBanco(velho.pedido))); assert.match((await equipe({ acao: 'ver' })).conferir[0].msg, /Passou a vaga/)
 })
 
-test('senha bloqueia depois de cinco erros e a equipe troca', async () => {
-  const a = await novo(14); await paga(a)
-  const f = { acao: 'transferir', passe: a.passe, tipo: 'Vaga e valor', para_documento: sim.CPF(15) }
-  for (let k = 0; k < 5; k++) assert.equal((await chamar('area', { ...f, senha: '9999' })).status, 422)
-  sim.tabela('Inscrições'); assert.ok([423, 429].includes((await chamar('area', { ...f, senha: '1234' })).status)); assert.equal(sim.tabela('Transferências').length, 0)
-  const r = await equipe({ acao: 'senha', id: a.codigo, motivo: '4321' }); assert.equal(r.status, 200); assert.equal(sim.tabela('Inscrições')[0].tentativas_senha, 0)
-})
-
 test('gratuidade só é repassada com aval, mesmo depois de trocar de mãos', async () => {
   const a = await novo(16); let r = await equipe({ acao: 'pagamento', id: a.codigo, forma: 'Gratuidade', valor: 45000, observacao: 'Sorteio de um grupo' }); assert.equal(r.status, 200, r.erro)
   assert.equal((await ver(a)).situacao, 'Quitada')
-  const f = { acao: 'transferir', passe: a.passe, tipo: 'Vaga e valor', para_documento: sim.CPF(17), senha: '1234' }
+  const f = { acao: 'transferir', passe: a.passe, tipo: 'Vaga e valor', para_documento: sim.CPF(17) }
   r = await chamar('area', f); assert.equal(r.situacao, 'Aguardando aval')
   const b = await novo(17); assert.equal((await ver(b)).esperando.length, 0)
   r = await equipe({ acao: 'aval', transferencia: r.id }, 'Tesouraria', 'tesouraria-teste'); assert.equal(r.status, 200); assert.equal(r.transferencias[0].aval, 'Tesouraria')
@@ -198,13 +190,57 @@ test('rotina diária acha o pagamento que ficou sem aviso e importa o extrato of
   sim.banco.extrato = null
 })
 
-test('limite de vagas, planilha ocupada e site fechado no endereço oficial', async () => {
+test('limite de vagas e planilha ocupada', async () => {
   const { default: evento } = await import('../evento.mjs'), l = evento.inscricao.limite
   evento.inscricao.limite = 1; await novo(40); assert.equal((await chamar('inscricao', ficha(41))).status, 409); evento.inscricao.limite = l
   sim.planilha.falhar = 1; await novo(41)
-  process.env.VERCEL_ENV = 'production'; const era = evento.inscricoes_abertas; evento.inscricoes_abertas = false
-  assert.equal((await chamar('inscricao', ficha(42))).status, 403); assert.equal((await chamar('area', { acao: 'entrar', documento: sim.CPF(40) })).status, 403)
-  evento.inscricoes_abertas = true; const p = await chamar('inscricao', ficha(43)); assert.equal(p.status, 200)
-  assert.equal((await chamar('pagar', { acao: 'pix', passe: p.passe })).status, 503) // chave de teste no endereço oficial é recusada
-  delete process.env.VERCEL_ENV; evento.inscricoes_abertas = era
+})
+
+const estado = async () => (await situacao()).json()
+const posicao = async (valor, ...quem) => equipe({ acao: 'posicao', valor }, ...quem)
+test('chave: desligada ninguém entra, só o encargo de Inscrições muda, e quem já pagou parte continua pagando', async () => {
+  sim.ligar_chave('Desligadas'); assert.deepEqual(await estado(), { inscricoes: false, area: false }); assert.equal((await chamar('inscricao', ficha(42))).status, 403)
+  for (const v of ['', 'ligadas?', 'Sim']) { sim.ligar_chave(v); assert.equal((await chamar('inscricao', ficha(42))).status, 403) } // valor estranho conta como desligada
+  sim.planilha.abas['Configuração'].length = 1; assert.equal((await chamar('inscricao', ficha(42))).status, 403)
+  assert.equal((await posicao('Ligadas', 'Tesouraria', 'tesouraria-teste')).status, 403)
+  assert.equal((await chamar('admin', { acao: 'posicao', valor: 'Ligadas' })).status, 401)
+  let r = await posicao('Ligadas'); assert.equal(r.posicao, 'Ligadas'); assert.equal(r.chave.por, 'Inscrições'); assert.match(r.historico[0].acao, /Chave/)
+  const p = await novo(42, { parcelas: 3, dia: 5 }); assert.deepEqual(await estado(), { inscricoes: true, area: true })
+  await posicao('Desligadas'); assert.equal((await chamar('inscricao', ficha(43))).status, 403); await paga(p); assert.equal((await ver(p)).situacao, 'Confirmada')
+  sim.banco.falhar = 1; r = await posicao('Ligadas'); assert.equal(r.status, 409); assert.equal((await estado()).inscricoes, false) // PagBank fora: não liga
+})
+
+test('modo de teste: só a equipe, R$ 1,00 por parcela, e sem se misturar com as de verdade', async () => {
+  const real = await novo(60, { parcelas: 3, dia: 5 }); await paga(real)
+  await posicao('Teste'); const c = { cookie: biscoito }
+  assert.equal((await chamar('inscricao', ficha(60))).status, 403)
+  assert.deepEqual((await chamar('inscricao', { acao: 'situacao' })).teste, false); assert.equal((await chamar('inscricao', { acao: 'situacao' }, c)).teste, true)
+  assert.equal((await estado()).inscricoes, false) // o público continua vendo desligada
+  const t = await chamar('inscricao', ficha(60, { parcelas: 2, dia: 5 }), c); assert.equal(t.status, 200, t.erro) // o mesmo CPF pode testar
+  let a = await ver(t); assert.equal(a.total, 200); assert.ok(a.teste); assert.equal((await equipe({ acao: 'ver' })).teste.passos.filter(x => x.ok).length, 1)
+  const q = await pix(t); assert.equal(q.valor, 100); sim.pagarNoBanco(q.pedido)
+  await chamar('pagar', { acao: 'conferir', passe: t.passe, pedido: q.pedido })
+  let r = await equipe({ acao: 'ver' }); assert.deepEqual(r.teste.passos.filter(x => !x.ok).map(x => x.nome), ['Aviso automático do PagBank chegou ao site']) // a tela confirmou sozinha, o aviso ainda não veio
+  await avisar(sim.aviso(sim.banco.pedidos[q.pedido])); r = await equipe({ acao: 'ver' }); assert.ok(r.teste.passos.every(x => x.ok)); assert.deepEqual(r.conferir, [])
+  // CPF: com a equipe abre a de teste; sem a equipe, a de verdade
+  assert.equal((await chamar('area', { acao: 'entrar', documento: sim.CPF(60) }, c)).area.total, 200); assert.equal((await chamar('area', { acao: 'entrar', documento: sim.CPF(60) })).area.total, 45000)
+  // transferência de teste
+  const b = await chamar('inscricao', ficha(61, { forma: 'Transferência' }), c)
+  await chamar('area', { acao: 'transferir', passe: t.passe, tipo: 'Vaga e valor', para_documento: sim.CPF(61) }); await chamar('area', { acao: 'aceitar', passe: b.passe, transferencia: (await ver(b)).esperando[0].id })
+  a = await ver(b); assert.equal(a.pago, 100); assert.equal(a.maximo_parcelas, 2)
+  a = (await chamar('area', { acao: 'parcelas', passe: b.passe, parcelas: 2, dia: 5 })).area; assert.equal(a.proxima.falta, 100)
+  await posicao('Ligadas'); assert.equal((await chamar('pagar', { acao: 'pix', passe: b.passe })).status, 403) // teste não anda fora do modo de teste
+  assert.equal((await novo(61)).status, 200)
+})
+
+test('ligações: aponta o que falta sem derrubar a página', async () => {
+  let l = (await equipe({ acao: 'ligacoes' })).ligacoes; assert.deepEqual(l.map(x => x.ok), [true, true, true, true, true])
+  assert.equal(sim.tabela('Configuração').find(x => x.chave === 'ultima_conferencia').valor, 'Funcionou')
+  sim.planilha.travada = true; sim.banco.falhar = 1; l = (await equipe({ acao: 'ligacoes' })).ligacoes; assert.deepEqual(l.map(x => x.ok), [false, false, true, true, true])
+})
+
+test('no endereço oficial, a chave de teste do PagBank é recusada', async () => {
+  process.env.VERCEL_ENV = 'production'; const p = await novo(80)
+  assert.equal((await chamar('pagar', { acao: 'pix', passe: p.passe })).status, 503); assert.equal((await posicao('Ligadas')).status, 409)
+  delete process.env.VERCEL_ENV
 })

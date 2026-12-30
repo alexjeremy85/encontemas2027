@@ -59,7 +59,7 @@ const cartaz = (e, carga) => `<button type="button" class="cartaz" data-foto dat
 
 const cores = ['#ff681b', '#ffbf03', '#0db662', '#00b5b9', '#255cf2', '#8c37eb', '#20192a', '#a45736', '#49c7f7', '#ff9cbf', '#f62692', '#ff2143']
 
-export default (e, abertas = false) => `<!DOCTYPE html>
+export default e => `<!DOCTYPE html>
 <html lang="pt-BR">
 <head>
 <meta charset="utf-8">
@@ -121,14 +121,15 @@ ${cartaz(e, 'eager')}
 <main>
 <section id="inscricoes" class="inscrever" data-p>
 <div>
-<div class="revela"><h2>Inscrições <em>${abertas ? 'abertas' : 'em breve'}</em></h2>
+<div class="revela"><h2>Inscrições <em id="estado">em breve</em></h2>
 <div class="discos" aria-hidden="true">${cores.map((c, i) => `<i style="background:${c};--n:${i}"></i>`).join('')}</div></div>
 <div class="agora">
 ${e.preco ? `<p class="preco"><b>${e.preco}</b>${e.preco_condicao}</p>\n` : ''}<p class="preco"><b>${datas(e)}</b>${e.local}, ${e.cidade}</p>
-${abertas ? `<p>PIX em até ${maximoPix(e.inscricao)} vezes sem juros, ou cartão em até ${e.inscricao.cartao_parcelas} vezes com as taxas do cartão.</p>
-<p class="acoes"><a class="botao" href="inscricao">Fazer inscrição</a><a href="minha-inscricao">Já me inscrevi</a></p>`
-: `<p>${e.preco ? 'O formulário e as formas de pagamento' : 'O valor, as formas de pagamento e o formulário'} serão divulgados aqui, nesta página.</p>
-<p class="acoes"><a class="botao" href="encontemas-${e.ano}.ics" download>Guardar a data</a><a href="${agendaGoogle(e)}" target="_blank" rel="noopener">Abrir no Google Agenda</a></p>`}
+<div id="ligadas" hidden><p>PIX em até ${maximoPix(e.inscricao)} vezes sem juros, ou cartão em até ${e.inscricao.cartao_parcelas} vezes com as taxas do cartão.</p>
+<p class="acoes"><a class="botao" href="inscricao">Fazer inscrição</a></p></div>
+<div id="desligadas"><p>${e.preco ? 'O formulário e as formas de pagamento' : 'O valor, as formas de pagamento e o formulário'} serão divulgados aqui, nesta página.</p>
+<p class="acoes"><a class="botao" href="encontemas-${e.ano}.ics" download>Guardar a data</a><a href="${agendaGoogle(e)}" target="_blank" rel="noopener">Abrir no Google Agenda</a></p></div>
+<p class="acoes" id="ja-inscrita" hidden><a href="minha-inscricao">Já me inscrevi</a></p>
 </div>
 </div>
 <div id="cartaz" class="mostra">

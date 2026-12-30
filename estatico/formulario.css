@@ -95,3 +95,5 @@ dialog#ficha{width:min(100% - 24px,680px)}dialog#ficha p{margin-bottom:10px}dial
 @media(prefers-reduced-motion:reduce){*{animation:none!important}}
 .centro{text-align:center;margin:8px 0 2px}
 #cobranca form>p:not(.recado,.nota){margin-bottom:18px}#cobranca .rodape{margin-bottom:10px}
+.chave{border:1.5px solid #24134840;border-radius:20px;padding:22px 24px;margin:0 0 30px}.chave h2{font-size:32px}.chave .escolhas{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:12px}.chave .escolha{margin:0}.chave .escolha span{height:100%;font-size:16px;line-height:1.4}.chave .nota{margin:12px 0}.chave h3{font-size:22px;margin:18px 0 4px}.chave [data-ligacoes]{margin-right:20px}
+.visto{flex:none;font-style:normal;font-weight:600;font-size:15px;border-radius:99px;padding:2px 12px;min-width:92px;text-align:center;background:#176b2d;color:#fff}.visto[data-ok=nao]{background:#fff;color:#a8093d;box-shadow:inset 0 0 0 1.5px #a8093d}.visto[data-ok=talvez]{background:#2413481a;color:var(--violeta)}.chave .extrato span{flex:1;white-space:normal}.chave .extrato small{margin:0}

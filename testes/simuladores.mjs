@@ -13,8 +13,10 @@ export function ambiente() {
 
 export const planilha = { abas: {}, falhar: 0, gravacoes: 0, travada: false }
 export const banco = { pedidos: {}, falhar: 0, recusar: false }
+export const ligar_chave = v => { planilha.abas['Configuração'] = [planilha.abas['Configuração'][0], [{ v: 'inscricoes' }, { v }, { v: 46000 }, { v: 'Inscrições' }]] }
 export function zerar() {
   planilha.abas = Object.fromEntries(Object.entries(cabecalhos).map(([n, c]) => [n, [c.map(v => ({ v }))]]))
+  ligar_chave('Ligadas')
   planilha.falhar = 0; planilha.travada = false; banco.semResposta = false; planilha.gravacoes = 0; banco.pedidos = {}; banco.falhar = 0; banco.recusar = false
 }
 zerar()

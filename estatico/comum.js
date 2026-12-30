@@ -3,6 +3,8 @@ export const $ = (s, r = document) => r.querySelector(s)
 export const $$ = (s, r = document) => [...r.querySelectorAll(s)]
 export const evento = JSON.parse($('#evento').textContent)
 export const esc = v => String(v ?? '').replace(/[&<>"']/g, c => `&#${c.charCodeAt(0)};`)
+// Na prévia, com a conta de teste do PagBank, a faixa amarela já diz que nada é cobrado
+export const deVerdade = !$('.teste')
 export const moeda = c => (c / 100).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' })
 export const data = iso => (iso ? iso.slice(0, 10).split('-').reverse().join('/') : '')
 // Aceita 150, 150,00 e 1.150,50
@@ -21,7 +23,7 @@ export async function chamar(rota, corpo) {
 
 export function limpar(f) {
   $$('.erro', f).forEach(e => e.remove()); $$('[aria-invalid]', f).forEach(e => { e.removeAttribute('aria-invalid'); e.removeAttribute('aria-errormessage') })
-  const r = $('.recado', f); if (r) r.hidden = true
+  const r = $('.recado[role]', f); if (r) r.hidden = true
 }
 // Escreve cada erro ao lado do campo e leva a pessoa até o primeiro
 export function apontar(f, campos = {}, msg) {
@@ -39,7 +41,7 @@ export function apontar(f, campos = {}, msg) {
   primeiro?.focus()
 }
 export function recado(f, msg, link) {
-  const r = $('.recado', f); r.textContent = msg + ' '; if (link) r.insertAdjacentHTML('beforeend', link)
+  const r = $('.recado[role]', f); r.textContent = msg + ' '; if (link) r.insertAdjacentHTML('beforeend', link)
   r.hidden = false; r.scrollIntoView({ block: 'center' })
 }
 // Trava o botão enquanto o pedido está no caminho: um toque duplo não vira duas cobranças

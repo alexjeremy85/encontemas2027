@@ -1,7 +1,7 @@
 // O PagBank avisa aqui a cada mudança. O aviso só diz qual pedido olhar: a baixa usa a consulta feita ao próprio PagBank.
 import { responder } from '../servidor/http.mjs'
 import { avisoAssinado } from '../servidor/pagbank.mjs'
-import { conferirPedido } from '../servidor/registro.mjs'
+import { anotarAviso, conferirPedido } from '../servidor/registro.mjs'
 
 export async function POST(req) {
   const bruto = await req.text()
@@ -11,6 +11,7 @@ export async function POST(req) {
   if (!avisoAssinado(bruto, req.headers.get('x-authenticity-token'))) console.warn('aviso sem assinatura válida, conferindo no PagBank:', id)
   try {
     const r = await conferirPedido(id)
+    if (r.pago) await anotarAviso(id).catch(e => console.error('aviso sem carimbo:', e.message))
     return responder({ recebido: true, pago: r.pago })
   } catch (e) {
     if (e.pagbank === 404) return responder({ recebido: true, ignorado: true })

@@ -1,4 +1,4 @@
-import { $, $$, apontar, chamar, data, emCentavos, esc, esquecer, evento, guardar, limpar, mascaraCpf, moeda, ocupado, passe, recado } from './comum.js'
+import { $, $$, apontar, chamar, data, deVerdade, emCentavos, esc, esquecer, evento, guardar, limpar, mascaraCpf, moeda, ocupado, passe, recado } from './comum.js'
 import { cartao, fechar, pix } from './pagamento.js'
 
 const entrar = $('#entrar'), caixa = $('#area')
@@ -19,6 +19,7 @@ function mostrar(a) {
   entrar.hidden = true; caixa.hidden = false; fechar()
   const pagar = !a.encerrada && a.saldo > 0
   caixa.innerHTML = `<p class="recado" role="alert" hidden></p>
+${a.teste ? `<p class="recado">Inscrição de teste.${deVerdade ? ' O pagamento é de verdade, em valor simbólico.' : ''}</p>` : ''}
 <section class="estado"><p>Olá, ${esc(a.nome)}</p><h2 tabindex="-1">${esc(a.situacao)}</h2><p>${recados[a.situacao] || ''}</p>
 ${a.encerrada ? '' : `<div class="medida" role="img" aria-label="Pago ${moeda(a.pago)} de ${moeda(a.total)}"><i style="width:${Math.min(100, Math.max(0, a.pago / a.total * 100))}%"></i></div><p class="conta"><span>Pago <b>${moeda(a.pago)}</b></span><span>Falta <b>${moeda(a.saldo)}</b></span></p>`}
 <p class="codigo">Código ${esc(a.codigo)}</p></section>
@@ -35,7 +36,6 @@ ${!a.encerrada && a.disponivel > 0 ? `<details id="passar"><summary>Transferir p
 <div class="escolhas campo"><label class="escolha"><input type="radio" name="tipo" value="Vaga e valor" checked><span><b>A vaga e o valor</b>Passo ${moeda(a.pago)} e deixo de ir</span></label><label class="escolha"><input type="radio" name="tipo" value="Só o valor"><span><b>Só uma parte do valor</b>Continuo com a minha inscrição</span></label></div>
 <div class="campo" id="quanto" hidden><label for="valor">Quanto?</label><small>Até ${moeda(a.disponivel)}</small><input id="valor" name="valor" inputmode="decimal" placeholder="0,00"></div>
 <div class="campo"><label for="para_documento">CPF ou passaporte de quem vai receber</label><input id="para_documento" name="para_documento" maxlength="20" autocomplete="off"></div>
-<div class="campo curta"><label for="senha">Sua senha de 4 números</label><small>A que você criou na inscrição. Esqueceu? <a href="${esc(evento.equipe)}">Fale com a equipe</a>.</small><input id="senha" name="senha" type="password" inputmode="numeric" maxlength="4" autocomplete="off"></div>
 <div class="rodape"><button class="botao">Transferir</button></div></form></details>` : ''}
 <p class="ja"><a href="${esc(evento.equipe)}">Falar com a equipe</a><button type="button" class="link" data-sair>Sair</button></p>`
 
@@ -57,9 +57,12 @@ ${!a.encerrada && a.disponivel > 0 ? `<details id="passar"><summary>Transferir p
     t.onchange = () => ($('#quanto').hidden = t.tipo.value !== 'Só o valor')
     t.onsubmit = async ev => {
       ev.preventDefault(); limpar(t)
+      const v = t.tipo.value === 'Só o valor' ? emCentavos(t.valor.value) : a.pago
+      if (!t.para_documento.value.trim()) return apontar(t, { para_documento: 'Escreva o CPF ou passaporte.' })
+      if (!confirm(`Transferir ${moeda(v)} para ${t.para_documento.value}?`)) return
       try {
-        const r = await ocupado($('.botao', t), 'Transferindo…', () => agir({ acao: 'transferir', tipo: t.tipo.value, valor: emCentavos(t.valor.value), para_documento: t.para_documento.value, senha: t.senha.value }))
-        recado(caixa, r.situacao === 'Aguardando aval' ? 'Pedido enviado. A equipe precisa dar o aval, porque sua inscrição tem gratuidade.' : 'Pedido enviado. Peça para a pessoa entrar em Minha inscrição, neste site, com o CPF ou passaporte dela, e aceitar.'); $('.recado', caixa).classList.add('bom')
+        const r = await ocupado($('.botao', t), 'Transferindo…', () => agir({ acao: 'transferir', tipo: t.tipo.value, valor: emCentavos(t.valor.value), para_documento: t.para_documento.value }))
+        recado(caixa, r.situacao === 'Aguardando aval' ? 'Pedido enviado. A equipe precisa dar o aval, porque sua inscrição tem gratuidade.' : 'Pedido enviado. Peça para a pessoa entrar em Minha inscrição, neste site, com o CPF ou passaporte dela, e aceitar.'); $('.recado[role]', caixa).classList.add('bom')
       } catch (x) { x.status === 401 ? sair() : apontar(t, x.campos, x.message) }
     }
   }
