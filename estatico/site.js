@@ -156,3 +156,12 @@ if (raiz.classList.contains('vivo')) {
     document.readyState === 'complete' ? chamar() : addEventListener('load', chamar)
   }
 }
+
+// As inscrições estão ligadas? Sem resposta, a página fica como está: em breve.
+fetch('/api/situacao').then(r => (r.ok ? r.json() : {})).then(s => {
+  const e = document.getElementById('estado')
+  if (s.inscricoes || s.area) e.textContent = s.inscricoes ? 'abertas' : 'fechadas'
+  document.getElementById('ligadas').hidden = !s.inscricoes
+  document.getElementById('desligadas').hidden = s.inscricoes || s.area
+  document.getElementById('ja-inscrita').hidden = !s.area && !s.inscricoes
+}).catch(() => {})

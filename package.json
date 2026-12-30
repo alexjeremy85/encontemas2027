@@ -3,7 +3,8 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "build": "node montar.mjs"
+    "build": "node montar.mjs",
+    "test": "node --test testes/*.test.mjs"
   },
   "engines": {
     "node": ">=20"
