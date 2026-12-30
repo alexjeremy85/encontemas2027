@@ -3,9 +3,7 @@ export default {
   endereco_site: 'https://www.encontemas-diversida.de',
   edicao: '4º',
   nome: 'Encontemas da Diversidade',
-  frase: 'Doze abraços em torno de uma mensagem de recuperação',
-  // Tema da edição: vazio enquanto a comissão não confirmar. Preenchido, aparece na abertura.
-  tema: '',
+  tema: 'Mais será revelado',
 
   dias: [
     { numero: '3', semana: 'sexta' },
@@ -22,11 +20,12 @@ export default {
   cep: '07811-060',
   referencia: 'Km 38 da Rodovia Anhanguera',
   mapa: 'https://www.google.com/maps/search/?api=1&query=Acampamento+Terra+do+Saber+Cajamar',
+  // leste e sul: quilômetros em linha reta a partir do local, só para desenhar o mapa
   distancias: [
-    ['Aeroporto de Guarulhos (GRU)', '40 km', '45 min'],
-    ['Rodoviária do Tietê', '45 km', '50 min'],
-    ['Aeroporto de Congonhas (CGH)', '55 km', '1 h'],
-    ['Aeroporto de Viracopos (VCP)', '75 km', '1h15'],
+    { de: 'Aeroporto de Guarulhos (GRU)', sigla: 'GRU', km: 40, tempo: '45 min', min: 45, leste: 37, sul: 8, cor: '#ff681b' },
+    { de: 'Rodoviária do Tietê', sigla: 'Tietê', km: 45, tempo: '50 min', min: 50, leste: 21, sul: 17, cor: '#00b5b9' },
+    { de: 'Aeroporto de Congonhas (CGH)', sigla: 'CGH', km: 55, tempo: '1 h', min: 60, leste: 18, sul: 30, cor: '#8c37eb' },
+    { de: 'Aeroporto de Viracopos (VCP)', sigla: 'VCP', km: 75, tempo: '1h15', min: 75, leste: -31, sul: -39, cor: '#f62692' },
   ],
 
   // Ainda não definido. Vazio = a página não mostra valor nenhum.
@@ -50,15 +49,13 @@ export default {
     ['Tesouraria', 'Servidor/a/e'],
   ],
 
-  sobre: [
-    'O Encontemas da Diversidade é um evento de Narcóticos Anônimos de interesse especial LGBTQIAPN+, que celebra e reforça a importância da diversidade na irmandade.',
-    'Qualquer adicto, independentemente de cor, identidade sexual, gênero, religiosidade ou qualquer outro fator, pode encontrar aqui acolhimento, identificação e uma nova maneira de viver, sem julgamento.',
-  ],
-
-  roda: [
-    'As doze figuras têm o mesmo tamanho e lembram as Doze Tradições. De braços unidos, elas deixam o símbolo de serviço de NA livre no centro.',
-    'O rosa, o azul-claro, o preto e o marrom se juntam ao arco-íris. Onde os braços se encontram, as cores se misturam sem esconder ninguém.',
-  ],
+  // Os textos do site usam só termos de NA. A citação é literal, do Livreto Branco (na.org, PB1500).
+  citacao: {
+    abre: 'Qualquer pessoa pode juntar-se a nós,',
+    segue: 'independente da idade, raça, identidade sexual, crença, religião ou falta de religião.',
+    fonte: 'Livreto Branco, Narcóticos Anônimos',
+  },
+  sobre: 'O Encontemas da Diversidade é um evento de Narcóticos Anônimos de interesse especial LGBTQIAPN+, que celebra e reforça a importância da diversidade na irmandade.',
 
   // arquivo em estatico/img/g, legenda, largura, altura
   fotos_fora: [

@@ -1,10 +1,11 @@
 # 4º Encontemas da Diversidade (2027)
 
-Site do evento, na identidade "Lugar na roda". HTML simples, sem framework e sem dependências.
+Site do evento, na identidade do kit oficial. HTML simples, sem framework e sem dependências.
 
 - `evento.mjs`: tudo o que muda (datas, tema, preço, vídeos, equipe, fotos). Edite só aqui.
 - `pagina.mjs`: a página.
 - `estatico/`: estilo, script, fontes, fotos e os arquivos oficiais da marca.
+- `cena/`: a cena 3D da abertura. O navegador usa a versão pronta, `estatico/cena.js`.
 - `montar.mjs`: gera a pasta `publico/`, que é o que a Vercel publica.
 
 ```bash
@@ -13,7 +14,21 @@ node montar.mjs
 
 ## Marca
 
-`roda.svg`, `marca-fundo-escuro.svg`, `icone.svg` e `relevo.webp` vêm do kit oficial. Não altere cores, proporções, a ordem das figuras nem o símbolo de serviço de NA com o ®.
+`emblema.svg`, `marca-fundo-escuro.svg`, `icone.svg` e `relevo.webp` vêm do kit oficial. Não altere cores, proporções, a ordem das figuras nem o símbolo de serviço de NA com o ®.
+
+## Cena 3D
+
+Só é preciso refazer `estatico/cena.js` se `cena/` mudar. Em uma pasta fora do repositório:
+
+```bash
+npm i three@0.188.0 esbuild && cp CAMINHO/encontemas2027/cena/* . && npx esbuild cena.mjs --bundle --minify --format=iife --target=es2020 --legal-comments=eof --outfile=CAMINHO/encontemas2027/estatico/cena.js
+```
+
+Quem pede menos movimento no aparelho, ou não tem suporte a 3D, vê a mesma página parada.
+
+## Textos
+
+O tema é "Mais será revelado". O nome do conceito gráfico da marca não aparece no site: ele não é o tema. Os textos usam só termos de NA; citações da literatura são literais.
 
 ## Vídeos
 
