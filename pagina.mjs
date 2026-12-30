@@ -168,8 +168,8 @@ ${video(e.videos.retrospectiva, 'alto')}
 
 <section class="gente"><h2>Encargos de serviço</h2>
 <ul>${e.equipe.map((p, i) => `<li><a href="${zap(e, p)}" target="_blank" rel="noopener" style="--cor:${['#ffbf03', '#00b5b9', '#ff95c2'][i % 3]}">
-<span class="encargo">${p.encargo}</span><strong>${p.nome}</strong><span class="fone">${p.fone}</span>
-<span class="zap"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="${simboloZap}"/></svg></span><span class="chamar">Conversar no WhatsApp</span></a></li>`).join('')}</ul></section>
+<span class="zap"><svg viewBox="0 0 24 24" role="img" aria-label="WhatsApp"><path d="${simboloZap}"/></svg></span>
+<span><b>${p.encargo}</b><small>${p.nome}, ${p.fone}</small></span></a></li>`).join('')}</ul></section>
 </main>
 
 <footer>
