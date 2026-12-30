@@ -32,6 +32,10 @@ A cena entra só depois que a página carregou. Em conexão lenta, com economia 
 
 O tema é "Mais será revelado". O nome do conceito gráfico da marca não aparece no site: ele não é o tema. Os textos usam só termos de NA; citações da literatura são literais.
 
+## Cartaz
+
+`estatico/cartaz-encontemas-2027.jpg` é o arquivo para baixar; `img/cartaz.webp` (1200 px) e `img/cartaz-700.webp` são as versões da página. Se o cartaz mudar, troque os três e confira preço e equipe em `evento.mjs`.
+
 ## Vídeos
 
 Ficam no YouTube. A página mostra só uma capa leve; o player carrega depois do clique, então nenhum vídeo passa pela Vercel.

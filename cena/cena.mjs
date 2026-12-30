@@ -140,7 +140,7 @@ const iniciar = () => {
     k = lado * 1.418 / 1254
     cx = arte.offsetLeft + lado * .4995 - w / 2
     cy = h / 2 - arte.offsetTop - lado * .3668
-    k0 = w < h ? .64 * Math.min(Math.sqrt(w / 390), h / 844) : h / 900 * 1.3
+    k0 = w < h ? .64 * Math.min(Math.sqrt(w / 390), h / 844) : h / 900 * 1.15
     chao.scale.set(w * 1.6, h * 1.6, 1)
     const m = Math.max(w, h) * .62, c = sol.shadow.camera
     c.left = c.bottom = -m; c.right = c.top = m; c.near = dist * .4; c.far = dist * 2.2; c.updateProjectionMatrix()
@@ -194,9 +194,8 @@ const iniciar = () => {
     if (p < .84) for (const { fora, alvo, a, s, vez } of figuras) {
       const e = smoothstep(p, .12 + vez * .03, .27 + vez * .03), livre = 1 - e
       const sai = 1 - (1 - clamp(abre * 1.5 - vez * .04, 0, 1)) ** 4
-      const emPe = w < h, larg = emPe ? .5 : .44, alt = emPe ? .26 : .4
-      // na tela larga, abrem espaço para a marca, o menu e o botão
-      const x0 = (Math.sin(a) * larg + s(1) * .025 + (emPe ? 0 : { 11: .1, 1: -.07, 6: -.12 }[vez] || 0)) * w * sai, y0 = (Math.cos(a) * alt + s(2) * .03 + (emPe ? .045 : vez === 2 ? -.03 : .02)) * h * sai
+      const emPe = w < h, larg = emPe ? .53 : .49, alt = emPe ? .45 : .46
+      const x0 = (Math.sin(a) * larg + s(1) * .025 + (emPe ? (vez === 4 ? .05 : 0) : { 6: .07, 7: .13, 8: -.065, 9: -.025, 10: -.05 }[vez] || 0)) * w * sai, y0 = (Math.sign(Math.cos(a)) * Math.abs(Math.cos(a)) ** (emPe ? .5 : 1) * alt + s(2) * .02 + (!emPe && vez === 7 ? -.06 : 0)) * h * sai
       // quem ainda espera abre espaço para o texto
       const xe = cx + Math.sin(a) * (emPe ? .44 : .25) * w, ye = cy + Math.cos(a) * (emPe ? .25 : .43) * h
       const z0 = (s(3) * .12 + .06) * dist * sai

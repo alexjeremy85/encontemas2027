@@ -20,21 +20,25 @@ for (const a of document.querySelectorAll('[data-video]')) {
 const caixa = document.getElementById('ampliada')
 const fotos = [...document.querySelectorAll('[data-foto]')]
 if (caixa && fotos.length) {
-  let atual = 0
+  let atual = 0, lista = fotos
   const mostrar = i => {
-    atual = (i + fotos.length) % fotos.length
-    const mini = fotos[atual].querySelector('img')
+    atual = (i + lista.length) % lista.length
+    const mini = lista[atual].querySelector('img')
     const img = caixa.querySelector('img')
-    img.src = fotos[atual].dataset.grande
+    img.src = lista[atual].dataset.grande
     img.alt = mini.alt
-    caixa.querySelector('p').textContent = mini.alt
+    caixa.querySelector('p').textContent = lista[atual].classList.contains('cartaz') ? '' : mini.alt
   }
   // a miniatura cresce até virar a foto grande, onde o navegador permite
   const mudar = f => document.startViewTransition && document.documentElement.classList.contains('vivo') ? document.startViewTransition(f) : f()
-  fotos.forEach((b, i) => b.addEventListener('click', () => {
+  // o cartaz abre sozinho; as fotos do espaço, em sequência
+  const passeando = fotos.filter(b => !b.classList.contains('cartaz'))
+  fotos.forEach(b => b.addEventListener('click', () => {
+    lista = passeando.includes(b) ? passeando : [b]
+    caixa.classList.toggle('sozinha', lista.length === 1)
     const mini = b.querySelector('img')
     mini.style.viewTransitionName = 'foto'
-    mudar(() => { mini.style.viewTransitionName = ''; mostrar(i); caixa.showModal() })
+    mudar(() => { mini.style.viewTransitionName = ''; mostrar(lista.indexOf(b)); caixa.showModal() })
   }))
   caixa.querySelector('.ant').addEventListener('click', () => mostrar(atual - 1))
   caixa.querySelector('.prox').addEventListener('click', () => mostrar(atual + 1))
@@ -63,6 +67,7 @@ const historia = document.querySelector('.historia')
 const portal = document.querySelector('.portal')
 const trilho = document.querySelector('.trilho')
 const pilula = document.querySelector('.pilula')
+const barra = document.querySelector('.barra')
 const limite = (x, a = 0, b = 1) => Math.min(b, Math.max(a, x))
 const faixa = (x, a, b) => { const t = limite((x - a) / (b - a)); return t * t * (3 - 2 * t) }
 const preso = s => { const r = s.getBoundingClientRect(); return limite(-r.top / (r.height - innerHeight)) }
@@ -84,14 +89,15 @@ const rolar = () => {
   }
   for (const s of document.querySelectorAll('[data-p]:not(.palco)')) {
     const r = s.getBoundingClientRect()
-    poe(s, '--p', limite((innerHeight - r.top) / (innerHeight * .5 + r.height * .5)))
+    poe(s, '--p', limite((innerHeight - r.top) / Math.min(innerHeight, innerHeight * .5 + r.height * .5)))
   }
-  pilula.classList.toggle('ver', scrollY > innerHeight * .4)
+  for (const m of [pilula, barra]) m.classList.toggle('ver', scrollY > innerHeight * .35)
   const meio = innerHeight / 2
-  const passadas = [...pilula.children].filter(a => document.querySelector(a.hash).getBoundingClientRect().top <= meio)
   const topo = a => document.querySelector(a.hash).getBoundingClientRect().top
-  const aqui = passadas.sort((a, b) => topo(b) - topo(a))[0]
-  for (const a of pilula.children) a === aqui ? a.setAttribute('aria-current', 'true') : a.removeAttribute('aria-current')
+  for (const m of [pilula, barra.querySelector('nav')]) {
+    const aqui = [...m.children].filter(a => topo(a) <= meio).sort((a, b) => topo(b) - topo(a))[0]
+    for (const a of m.children) a === aqui ? a.setAttribute('aria-current', 'true') : a.removeAttribute('aria-current')
+  }
 }
 let pedido = 0
 addEventListener('scroll', () => { cancelAnimationFrame(pedido); pedido = requestAnimationFrame(rolar) }, { passive: true })
@@ -110,6 +116,13 @@ for (const a of document.querySelectorAll('a[href^="#"]')) {
     alvo.tabIndex = -1
     alvo.focus({ preventScroll: true })
   })
+}
+
+// Enviar o site para alguém, onde o aparelho permite
+const enviar = document.querySelector('[data-enviar]')
+if (navigator.share) {
+  enviar.hidden = false
+  enviar.addEventListener('click', () => navigator.share({ title: document.title, url: location.origin + '/' }).catch(() => {}))
 }
 
 // Setas do passeio de fotos

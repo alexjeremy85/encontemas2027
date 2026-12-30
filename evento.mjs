@@ -29,9 +29,10 @@ export default {
     { de: 'Aeroporto de Viracopos (VCP)', sigla: 'VCP', km: 75, tempo: '1h15', min: 75, leste: -31, sul: -39, cor: '#f62692' },
   ],
 
-  // Ainda não definido. Vazio = a página não mostra valor nenhum.
-  preco: '',
-  preco_condicao: '',
+  // Como está no cartaz. Vazio = a página não mostra valor nenhum.
+  preco: 'R$ 450,00 à vista',
+  preco_condicao: 'com opções de parcelamento',
+  cartaz: 'cartaz-encontemas-2027.jpg',
 
   // Continuam desligadas. Formulário, PIX e área de parcelas ainda não foram construídos:
   // a montagem para com erro se alguém ligar antes da hora.
@@ -46,8 +47,9 @@ export default {
   },
 
   equipe: [
-    ['Coordenação', 'Servidor/a/e'],
-    ['Tesouraria', 'Servidor/a/e'],
+    ['Coordenadora', 'Agatha M.'],
+    ['Tesoureiro', 'Gustavo N.'],
+    ['Inscrições', 'Alex, SP'],
   ],
 
   // Os textos do site usam só termos de NA. A citação é literal, do Livreto Branco (na.org, PB1500).

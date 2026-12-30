@@ -49,6 +49,8 @@ const agendaGoogle = e => 'https://calendar.google.com/calendar/render?' + new U
   action: 'TEMPLATE', text: `${e.edicao} ${e.nome}`, dates: limites(e).join('/'), location: lugar(e), details: e.endereco_site,
 }).toString().replaceAll('&', '&amp;')
 
+const cartaz = (e, carga) => `<button type="button" class="cartaz" data-foto data-grande="img/cartaz.webp" aria-label="Ampliar o cartaz"><img src="img/cartaz.webp" srcset="img/cartaz-700.webp 700w, img/cartaz.webp 1200w" sizes="(max-width:860px) 92vw, 38vw" width="1200" height="1697" loading="${carga}" alt="Cartaz do ${e.edicao} ${e.nome} ${e.ano}. ${e.tema}. ${datas(e)}, ${e.local}, ${e.cidade}. ${e.preco}, ${e.preco_condicao}. ${e.equipe.map(([f, n]) => `${f}: ${n}`).join('. ')}."></button>`
+
 const cores = ['#ff681b', '#ffbf03', '#0db662', '#00b5b9', '#255cf2', '#8c37eb', '#20192a', '#a45736', '#49c7f7', '#ff9cbf', '#f62692', '#ff2143']
 
 export default e => `<!DOCTYPE html>
@@ -78,16 +80,16 @@ export default e => `<!DOCTYPE html>
 
 <section class="historia" id="evento">
 <div class="palco">
-<header class="capa">
-<div class="topo"><img class="assina" src="img/marca-fundo-escuro.svg" alt="${e.edicao} ${e.nome} ${e.ano}" width="1500" height="460">
-<nav aria-label="Seções"><a href="#espaco">O espaço</a><a href="#chegar">Como chegar</a></nav></div>
+<div class="capa">
+<div class="chamada">
 <h1>${titulo(e.tema)}</h1>
-<div class="quando">
-<ol class="dias" aria-label="${datas(e)}">${e.dias.map(d => `<li><b>${d.numero}</b>${d.semana}</li>`).join('')}</ol>
-<a class="botao" href="#inscricoes">Inscrições</a>
-<p><b>${e.mes} de ${e.ano}</b>${e.local}, ${e.cidade}</p>
+<img class="assina" src="img/marca-fundo-escuro.svg" alt="${e.edicao} ${e.nome} ${e.ano}" width="1500" height="460">
+<p class="data"><span>${datas(e).replace(' de ', '</span> de ')}</p>
+<p class="onde">${e.dias.map(d => d.semana).join(', ').replace(/, (?=[^,]*$)/, ' e ')}<br>${e.local}, ${e.cidade}</p>
+<p class="acoes"><a class="botao" href="#inscricoes">Inscrições</a><a class="vercartaz" href="#cartaz">Ver o cartaz</a></p>
 </div>
-</header>
+${cartaz(e, 'eager')}
+</div>
 <div class="papel"></div>
 <canvas class="cena" aria-hidden="true"></canvas>
 <blockquote class="citacao">
@@ -103,18 +105,26 @@ export default e => `<!DOCTYPE html>
 </div>
 </section>
 
+<header class="barra">
+<a class="quando" href="#chegar"><b>${datas(e)}</b><span>${e.local}, ${e.cidade}</span></a>
+<nav aria-label="Seções do topo"><a href="#evento">O evento</a><a href="#espaco">O espaço</a><a href="#chegar">Como chegar</a><a class="vai" href="#inscricoes">Inscrições</a></nav>
+</header>
 <nav class="pilula" aria-label="Seções"><a href="#evento">O evento</a><a href="#espaco">O espaço</a><a href="#chegar">Como chegar</a><a class="vai" href="#inscricoes">Inscrições</a></nav>
 
 <main>
 <section id="inscricoes" class="inscrever" data-p>
+<div>
 <div class="revela"><h2>Inscrições <em>em breve</em></h2>
 <div class="discos" aria-hidden="true">${cores.map((c, i) => `<i style="background:${c};--n:${i}"></i>`).join('')}</div></div>
 <div class="agora">
-<p>${e.preco
-    ? `${e.preco}, ${e.preco_condicao}. O formulário e a área de parcelas abrem aqui, nesta página.`
-    : 'O valor, as formas de pagamento e o formulário serão divulgados aqui, nesta página.'}</p>
-<div><p><b>${datas(e)}</b><br>${e.local}, ${e.cidade}</p>
-<p class="acoes"><a class="botao" href="encontemas-${e.ano}.ics" download>Guardar a data</a><a href="${agendaGoogle(e)}" target="_blank" rel="noopener">Abrir no Google Agenda</a></p></div>
+${e.preco ? `<p class="preco"><b>${e.preco}</b>${e.preco_condicao}</p>\n` : ''}<p class="preco"><b>${datas(e)}</b>${e.local}, ${e.cidade}</p>
+<p>${e.preco ? 'O formulário e as formas de pagamento' : 'O valor, as formas de pagamento e o formulário'} serão divulgados aqui, nesta página.</p>
+<p class="acoes"><a class="botao" href="encontemas-${e.ano}.ics" download>Guardar a data</a><a href="${agendaGoogle(e)}" target="_blank" rel="noopener">Abrir no Google Agenda</a></p>
+</div>
+</div>
+<div id="cartaz" class="mostra">
+${cartaz(e, 'lazy')}
+<p class="acoes"><a href="${e.cartaz}" download>Baixar o cartaz</a><button type="button" data-enviar hidden>Compartilhar</button></p>
 </div>
 </section>
 
