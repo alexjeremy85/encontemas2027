@@ -46,10 +46,11 @@ export default {
     espaco: { id: '1vukl_hRHek', titulo: 'Conheça o Terra do Saber', capa: 'img/g/piscina.webp' },
   },
 
+  // Nesta ordem na página. Sem telefone, o botão do WhatsApp não aparece.
   equipe: [
-    ['Coordenadora', 'Agatha M.'],
-    ['Tesoureiro', 'Gustavo N.'],
-    ['Inscrições', 'Alex, SP'],
+    { encargo: 'Coordenação do evento', nome: 'Agatha M.', fone: '(13) 99642-1985' },
+    { encargo: 'Tesouraria', nome: 'Gustavo N.', fone: '(11) 95970-0094' },
+    { encargo: 'Inscrições', nome: 'Alex, SP', fone: '(11) 95132-9984' },
   ],
 
   // Os textos do site usam só termos de NA. A citação é literal, do Livreto Branco (na.org, PB1500).

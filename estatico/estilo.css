@@ -138,8 +138,9 @@ address{font-style:normal;font-size:20px;margin:26px 0 20px}
 .vivo .discos{position:absolute;inset:-4% -3%;display:grid;grid-template-columns:repeat(6,1fr);align-items:center;pointer-events:none;--q:clamp(0,(var(--p,0) - .42)*2.1,1)}
 .vivo .discos i{border-radius:50%;aspect-ratio:1;--v:clamp(0,var(--q)*2.1 - var(--n)*.1,1);scale:calc(1.18*(1 - var(--v)));translate:0 calc(var(--v)*60%)}
 
-.gente{background:#fff;display:grid;grid-template-columns:1.1fr 1fr;gap:34px clamp(30px,5vw,90px);align-items:end;padding:var(--vao) var(--lado)}
+.gente{background:#fff;display:grid;grid-template-columns:minmax(0,1fr);gap:34px clamp(30px,5vw,90px);align-items:end;padding:var(--vao) var(--lado)}
 .gente dl{display:grid;grid-template-columns:repeat(3,auto);justify-content:space-between;gap:24px}
+.gente dd:has(a){margin-top:14px}.zap{display:inline-block;background:#0b6b4f;color:#fff;border-radius:18px;padding:12px 20px;font:400 17px/1.35 "DM Sans",system-ui,sans-serif;text-decoration:none;white-space:nowrap;transition:background .3s}.zap b{display:block}.zap:hover{background:var(--violeta)}
 .gente dd{color:var(--violeta);font:400 clamp(24px,2.5vw,40px)/1.25 var(--fr)}
 footer{background:var(--violeta);color:#fff;display:grid;grid-template-columns:minmax(0,560px) minmax(0,31em);justify-content:space-between;align-items:center;gap:36px;padding:clamp(56px,7vw,110px) var(--lado)}
 footer p+p{margin-top:6px}footer p a{display:inline-block;padding:10px 0}
@@ -171,7 +172,7 @@ dialog.sozinha .ant,dialog.sozinha .prox,dialog.sozinha p{display:none}dialog.so
 .video{border-radius:24px}.video b{left:20px;bottom:18px}.filme .video{aspect-ratio:4/5}.filme .video.tocando{aspect-ratio:16/9}
 .chegar,.gente,.inscrever,.filme2,footer{grid-template-columns:minmax(0,1fr)}
 .mostra{justify-self:center;width:min(100%,520px)}.preco b{font-size:min(6vw,34px)}
-.gente dl{grid-template-columns:1fr 1fr}
+.gente dl{grid-template-columns:minmax(0,1fr);gap:34px}.zap{display:block;text-align:center;padding:14px 20px}
 .inscrever h2{font-size:clamp(60px,20vw,170px)}
 footer{padding-bottom:110px}
 .vivo .historia{height:340svh}.vivo .portal{height:180svh}
@@ -180,4 +181,5 @@ footer{padding-bottom:110px}
 @media(max-width:860px) and (max-height:720px){
 .vivo .palco{--arte-l:min(100vw,44svh)}.vivo .contagem b{display:inline;font-size:56px;margin-right:8px}
 }
+@media(max-width:374px){.pilula a{padding:15px 9px;font-size:14px}}
 @media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}*,*::before,*::after{animation:none!important;transition:none!important}}

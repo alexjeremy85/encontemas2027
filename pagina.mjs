@@ -49,7 +49,9 @@ const agendaGoogle = e => 'https://calendar.google.com/calendar/render?' + new U
   action: 'TEMPLATE', text: `${e.edicao} ${e.nome}`, dates: limites(e).join('/'), location: lugar(e), details: e.endereco_site,
 }).toString().replaceAll('&', '&amp;')
 
-const cartaz = (e, carga) => `<button type="button" class="cartaz" data-foto data-grande="img/cartaz.webp" aria-label="Ampliar o cartaz"><img src="img/cartaz.webp" srcset="img/cartaz-700.webp 700w, img/cartaz.webp 1200w" sizes="(max-width:860px) 92vw, 38vw" width="1200" height="1697" loading="${carga}" alt="Cartaz do ${e.edicao} ${e.nome} ${e.ano}. ${e.tema}. ${datas(e)}, ${e.local}, ${e.cidade}. ${e.preco}, ${e.preco_condicao}. ${e.equipe.map(([f, n]) => `${f}: ${n}`).join('. ')}."></button>`
+const zap = (e, p) => `https://wa.me/55${p.fone.replace(/\D/g, '')}?text=${encodeURIComponent(`Olá! Tenho uma dúvida sobre o ${e.edicao} ${e.nome} ${e.ano}.`)}`
+
+const cartaz = (e, carga) => `<button type="button" class="cartaz" data-foto data-grande="img/cartaz.webp" aria-label="Ampliar o cartaz"><img src="img/cartaz.webp" srcset="img/cartaz-700.webp 700w, img/cartaz.webp 1200w" sizes="(max-width:860px) 92vw, 38vw" width="1200" height="1697" loading="${carga}" alt="Cartaz do ${e.edicao} ${e.nome} ${e.ano}. ${e.tema}. ${datas(e)}, ${e.local}, ${e.cidade}. ${e.preco}, ${e.preco_condicao}. ${e.equipe.map(p => `${p.encargo}: ${p.nome}${p.fone && ', ' + p.fone}`).join('. ')}."></button>`
 
 const cores = ['#ff681b', '#ffbf03', '#0db662', '#00b5b9', '#255cf2', '#8c37eb', '#20192a', '#a45736', '#49c7f7', '#ff9cbf', '#f62692', '#ff2143']
 
@@ -162,7 +164,7 @@ ${video(e.videos.retrospectiva, 'alto')}
 </section>
 
 <section class="gente"><h2>Encargos de serviço</h2>
-<dl>${e.equipe.map(([f, n]) => `<div><dt>${f}</dt><dd>${n}</dd></div>`).join('')}</dl></section>
+<dl>${e.equipe.map(p => `<div><dt>${p.encargo}</dt><dd>${p.nome}</dd>${p.fone ? `<dd><a class="zap" href="${zap(e, p)}" target="_blank" rel="noopener" aria-label="Conversar com ${p.nome} no WhatsApp, ${p.fone}"><b>Conversar no WhatsApp</b>${p.fone}</a></dd>` : ''}</div>`).join('')}</dl></section>
 </main>
 
 <footer>
