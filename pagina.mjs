@@ -73,8 +73,9 @@ export default e => `<!DOCTYPE html>
 <meta property="og:url" content="${e.endereco_site}/">
 <meta name="twitter:card" content="summary_large_image">
 <meta name="theme-color" content="#241348">
-<link rel="icon" type="image/svg+xml" href="img/icone.svg">
-<link rel="apple-touch-icon" href="img/icone-180.png">
+<link rel="icon" href="favicon.ico" sizes="48x48">
+<link rel="icon" type="image/png" sizes="192x192" href="img/icone-2027-192.png">
+<link rel="apple-touch-icon" href="img/icone-2027-180.png">
 <link rel="preload" href="fontes/fraunces.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="fontes/dmsans.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="estilo.css">
@@ -168,8 +169,8 @@ ${video(e.videos.retrospectiva, 'alto')}
 
 <section class="gente"><h2>Encargos de serviço</h2>
 <ul>${e.equipe.map((p, i) => `<li><a href="${zap(e, p)}" target="_blank" rel="noopener" style="--cor:${['#ffbf03', '#00b5b9', '#ff95c2'][i % 3]}">
-<span class="encargo">${p.encargo}</span><strong>${p.nome}</strong><span class="fone">${p.fone}</span>
-<span class="zap"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="${simboloZap}"/></svg></span><span class="chamar">Conversar no WhatsApp</span></a></li>`).join('')}</ul></section>
+<span class="zap"><svg viewBox="0 0 24 24" role="img" aria-label="WhatsApp"><path d="${simboloZap}"/></svg></span>
+<span><b>${p.encargo}</b><i>${p.nome}</i><small>${p.fone}</small></span></a></li>`).join('')}</ul></section>
 </main>
 
 <footer>

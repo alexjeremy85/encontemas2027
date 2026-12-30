@@ -14,7 +14,7 @@ node montar.mjs
 
 ## Marca
 
-`emblema.svg`, `marca-fundo-escuro.svg`, `icone.svg` e `relevo.webp` vêm do kit oficial. Não altere cores, proporções, a ordem das figuras nem o símbolo de serviço de NA com o ®.
+`emblema.svg`, `marca-fundo-escuro.svg` e `relevo.webp` vêm do kit oficial, e os ícones (`favicon.ico`, `icone-2027-*.png`) foram feitos do emblema. Não altere cores, proporções, a ordem das figuras nem o símbolo de serviço de NA com o ®.
 
 ## Cena 3D
 
