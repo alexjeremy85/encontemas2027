@@ -1,0 +1,11 @@
+{
+  "name": "encontemas2027",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "build": "node montar.mjs"
+  },
+  "engines": {
+    "node": ">=20"
+  }
+}
