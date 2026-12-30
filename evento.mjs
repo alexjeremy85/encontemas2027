@@ -13,6 +13,7 @@ export default {
   mes: 'dezembro',
   ano: '2027',
   comeca_em: '2027-12-03',
+  termina_em: '2027-12-05',
 
   local: 'Terra do Saber',
   cidade: 'Cajamar, SP',

@@ -38,6 +38,17 @@ const mapa = e => {
   }).join('')}</svg>`
 }
 
+// Evento de dia inteiro: nos calendários, o fim é o dia seguinte ao último
+export const limites = e => {
+  const fim = new Date(e.termina_em + 'T12:00:00Z')
+  fim.setUTCDate(fim.getUTCDate() + 1)
+  return [e.comeca_em, fim.toISOString().slice(0, 10)].map(d => d.replaceAll('-', ''))
+}
+export const lugar = e => `${e.local}, ${e.rua}, ${e.cidade}, ${e.cep}`
+const agendaGoogle = e => 'https://calendar.google.com/calendar/render?' + new URLSearchParams({
+  action: 'TEMPLATE', text: `${e.edicao} ${e.nome}`, dates: limites(e).join('/'), location: lugar(e), details: e.endereco_site,
+}).toString().replaceAll('&', '&amp;')
+
 const cores = ['#ff681b', '#ffbf03', '#0db662', '#00b5b9', '#255cf2', '#8c37eb', '#20192a', '#a45736', '#49c7f7', '#ff9cbf', '#f62692', '#ff2143']
 
 export default e => `<!DOCTYPE html>
@@ -63,15 +74,17 @@ export default e => `<!DOCTYPE html>
 <script src="inicio.js"></script>
 </head>
 <body>
-<a class="pular" href="#espaco">Ir para o conteúdo</a>
+<a class="pular" href="#inscricoes">Ir para as inscrições</a>
 
 <section class="historia" id="evento">
 <div class="palco">
 <header class="capa">
-<img class="assina" src="img/marca-fundo-escuro.svg" alt="${e.edicao} ${e.nome} ${e.ano}" width="1500" height="460">
+<div class="topo"><img class="assina" src="img/marca-fundo-escuro.svg" alt="${e.edicao} ${e.nome} ${e.ano}" width="1500" height="460">
+<nav aria-label="Seções"><a href="#espaco">O espaço</a><a href="#chegar">Como chegar</a></nav></div>
 <h1>${titulo(e.tema)}</h1>
 <div class="quando">
 <ol class="dias" aria-label="${datas(e)}">${e.dias.map(d => `<li><b>${d.numero}</b>${d.semana}</li>`).join('')}</ol>
+<a class="botao" href="#inscricoes">Inscrições</a>
 <p><b>${e.mes} de ${e.ano}</b>${e.local}, ${e.cidade}</p>
 </div>
 </header>
@@ -82,7 +95,7 @@ export default e => `<!DOCTYPE html>
 <p>${palavras(e.citacao.segue, e.citacao.abre.split(' ').length)}</p>
 <cite>${e.citacao.fonte}</cite>
 </blockquote>
-<img class="relevo" src="img/relevo.webp" width="1254" height="1254" alt="Emblema do ${e.edicao} ${e.nome} ${e.ano}. Doze figuras coloridas de braços unidos, em papel recortado, formam um círculo em torno do símbolo de serviço de NA, um losango dentro de um círculo com o registro à direita.">
+<img class="relevo" src="img/relevo.webp" srcset="img/relevo-800.webp 800w, img/relevo.webp 1254w" sizes="(max-width:860px) 100vw, 56vw" width="1254" height="1254" alt="Emblema do ${e.edicao} ${e.nome} ${e.ano}. Doze figuras coloridas de braços unidos, em papel recortado, formam um círculo em torno do símbolo de serviço de NA, um losango dentro de um círculo com o registro à direita.">
 <div class="aceso">
 <p class="contagem" data-comeca="${e.comeca_em}" hidden></p>
 <p>${e.sobre}</p>
@@ -90,13 +103,25 @@ export default e => `<!DOCTYPE html>
 </div>
 </section>
 
-<nav class="pilula" aria-label="Seções"><a href="#evento">O evento</a><a href="#espaco">O espaço</a><a href="#chegar">Como chegar</a><a href="#inscricoes">Inscrições</a></nav>
+<nav class="pilula" aria-label="Seções"><a href="#evento">O evento</a><a href="#espaco">O espaço</a><a href="#chegar">Como chegar</a><a class="vai" href="#inscricoes">Inscrições</a></nav>
 
 <main>
+<section id="inscricoes" class="inscrever" data-p>
+<div class="revela"><h2>Inscrições <em>em breve</em></h2>
+<div class="discos" aria-hidden="true">${cores.map((c, i) => `<i style="background:${c};--n:${i}"></i>`).join('')}</div></div>
+<div class="agora">
+<p>${e.preco
+    ? `${e.preco}, ${e.preco_condicao}. O formulário e a área de parcelas abrem aqui, nesta página.`
+    : 'O valor, as formas de pagamento e o formulário serão divulgados aqui, nesta página.'}</p>
+<div><p><b>${datas(e)}</b><br>${e.local}, ${e.cidade}</p>
+<p class="acoes"><a class="botao" href="encontemas-${e.ano}.ics" download>Guardar a data</a><a href="${agendaGoogle(e)}" target="_blank" rel="noopener">Abrir no Google Agenda</a></p></div>
+</div>
+</section>
+
 <section class="portal" id="espaco">
 <div class="fixo">
 <h2>${e.local}</h2>
-<div class="janela"><img src="img/g/vista-aerea-g.webp" alt="Vista do ${e.local}: casas de telhado laranja no meio da mata" loading="lazy" width="1800" height="1350"><p class="eco" aria-hidden="true">${e.local}</p></div>
+<div class="janela"><img src="img/g/vista-aerea-g.webp" srcset="img/g/vista-aerea.webp 900w, img/g/vista-aerea-g.webp 1800w" sizes="(max-width:860px) 133vh, 100vw" alt="Vista do ${e.local}: casas de telhado laranja no meio da mata" loading="lazy" width="1800" height="1350"><p class="eco" aria-hidden="true">${e.local}</p></div>
 <p class="legenda">Hospedagem em quartos coletivos, refeitório, piscina, lago e gramado.</p>
 </div>
 </section>
@@ -108,6 +133,7 @@ ${e.fotos_fora.map(foto).join('')}
 <h3>Por dentro</h3>
 ${e.fotos_dentro.map(foto).join('')}
 </div></div>
+<p class="setas"><button type="button" aria-label="Fotos anteriores">‹</button><button type="button" aria-label="Próximas fotos">›</button></p>
 </section>
 
 <section class="filme" data-p>${video(e.videos.espaco, 'largo')}</section>
@@ -123,14 +149,6 @@ ${video(e.videos.retrospectiva, 'alto')}
 <address>Acampamento ${e.local}<br>${e.rua}<br>${e.cidade}, CEP ${e.cep}<br>${e.referencia}</address>
 <dl>${e.distancias.map(d => `<div><dt><i style="background:${d.cor}"></i>${d.de}</dt><dd>${d.km} km<span>${d.tempo}</span></dd></div>`).join('')}</dl>
 <a class="botao" href="${e.mapa}">Abrir no Google Maps</a></div>
-</section>
-
-<section id="inscricoes" class="inscrever" data-p>
-<div class="revela"><h2>Inscrições <em>em breve</em></h2>
-<div class="discos" aria-hidden="true">${cores.map((c, i) => `<i style="background:${c};--n:${i}"></i>`).join('')}</div></div>
-<p>${e.preco
-    ? `${e.preco}, ${e.preco_condicao}. O formulário e a área de parcelas abrem aqui, nesta página.`
-    : 'O valor, as formas de pagamento e o formulário serão divulgados aqui, nesta página.'}</p>
 </section>
 
 <section class="gente"><h2>Encargos de serviço</h2>
@@ -151,7 +169,6 @@ ${video(e.videos.retrospectiva, 'alto')}
 <button type="button" class="fechar" aria-label="Fechar">×</button>
 </dialog>
 <script src="site.js" defer></script>
-<script src="cena.js" defer></script>
 </body>
 </html>
 `

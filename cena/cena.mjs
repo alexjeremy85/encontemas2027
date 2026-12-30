@@ -78,7 +78,10 @@ const fibra = () => {
 }
 
 const iniciar = () => {
-  const r = new WebGLRenderer({ canvas: tela, alpha: true, antialias: true, powerPreference: 'high-performance' })
+  const r = new WebGLRenderer({ canvas: tela, alpha: true, antialias: true, powerPreference: 'high-performance', failIfMajorPerformanceCaveat: true })
+  // placa de vídeo simulada: a cena só atrapalharia
+  const g = r.getContext(), info = g.getExtension('WEBGL_debug_renderer_info')
+  if (info && /swiftshader|llvmpipe|basic render|software/i.test(g.getParameter(info.UNMASKED_RENDERER_WEBGL))) throw new Error('sem placa')
   r.shadowMap.enabled = true
   r.shadowMap.type = PCFShadowMap
   const cena = new Scene(), camera = new PerspectiveCamera(32, 1, 10, 9000)
@@ -125,10 +128,10 @@ const iniciar = () => {
     return { fora, alvo, a, s, vez: (i + 11) % 12 }
   })
 
-  let w, h, dist, k, k0, cx, cy
+  let nitidez = 2, w, h, dist, k, k0, cx, cy
   const medir = () => {
     w = palco.clientWidth; h = palco.clientHeight
-    r.setPixelRatio(Math.min(devicePixelRatio, w < 861 ? 1.75 : 2))
+    r.setPixelRatio(Math.min(devicePixelRatio, nitidez, w < 861 ? 1.75 : 2))
     r.setSize(w, h, false)
     dist = h / 2 / Math.tan(16 * rad)
     camera.aspect = w / h; camera.position.z = dist; camera.far = dist * 2; camera.updateProjectionMatrix()
@@ -137,7 +140,7 @@ const iniciar = () => {
     k = lado * 1.418 / 1254
     cx = arte.offsetLeft + lado * .4995 - w / 2
     cy = h / 2 - arte.offsetTop - lado * .3668
-    k0 = w < h ? .64 * Math.sqrt(w / 390) : h / 900 * 1.3
+    k0 = w < h ? .64 * Math.min(Math.sqrt(w / 390), h / 844) : h / 900 * 1.3
     chao.scale.set(w * 1.6, h * 1.6, 1)
     const m = Math.max(w, h) * .62, c = sol.shadow.camera
     c.left = c.bottom = -m; c.right = c.top = m; c.near = dist * .4; c.far = dist * 2.2; c.updateProjectionMatrix()
@@ -148,13 +151,28 @@ const iniciar = () => {
   const alvoLuz = { x: 0, y: 0 }, luz = { x: 0, y: 0 }
   addEventListener('pointermove', ev => { alvoLuz.x = ev.clientX / innerWidth * 2 - 1; alvoLuz.y = 1 - ev.clientY / innerHeight * 2 }, { passive: true })
 
-  let p = -1, inicio = 0, antes = 0, visivel = true
+  // Mede os primeiros quadros: aparelho lento perde sombra e nitidez; se ainda assim travar, a cena sai
+  let nivel = 0, quadros = 0, soma = 0
+  const vigiar = ms => {
+    if (nivel > 1 || ms > 400) return
+    soma += ms
+    if (++quadros < 40) return
+    if (soma / quadros > (nivel ? 55 : 37)) {
+      nivel++
+      if (nivel === 1) { nitidez = 1; r.shadowMap.enabled = false; cena.traverse(o => o.material && (o.material.needsUpdate = true)); medir() }
+      else { acabou = true; r.dispose(); dispatchEvent(new Event('sem-cena')) }
+    }
+    quadros = soma = 0
+  }
+
+  let p = -1, inicio = 0, antes = 0, acabou = false, visivel = true
   new IntersectionObserver(([x]) => { visivel = x.isIntersecting; if (visivel) requestAnimationFrame(quadro) }).observe(palco)
   let pedido = false
   const quadro = agora => {
     pedido = false
-    if (!visivel) return
+    if (!visivel || acabou) return
     if (!inicio) inicio = agora
+    else if (p < .84 && document.visibilityState === 'visible') vigiar(agora - antes)
     const real = +palco.dataset.p || 0
     // mesmo ritmo em qualquer aparelho, rápido ou lento
     const passo = Math.min((agora - antes) / 1000, .25)
@@ -177,8 +195,8 @@ const iniciar = () => {
       const e = smoothstep(p, .12 + vez * .03, .27 + vez * .03), livre = 1 - e
       const sai = 1 - (1 - clamp(abre * 1.5 - vez * .04, 0, 1)) ** 4
       const emPe = w < h, larg = emPe ? .5 : .44, alt = emPe ? .26 : .4
-      // a do alto, à esquerda, não passa atrás da marca
-      const x0 = (Math.sin(a) * larg + s(1) * .025 + (!emPe && vez > 10 ? .1 : 0)) * w * sai, y0 = (Math.cos(a) * alt + s(2) * .03 + (emPe ? .045 : .02)) * h * sai
+      // na tela larga, abrem espaço para a marca, o menu e o botão
+      const x0 = (Math.sin(a) * larg + s(1) * .025 + (emPe ? 0 : { 11: .1, 1: -.07, 6: -.12 }[vez] || 0)) * w * sai, y0 = (Math.cos(a) * alt + s(2) * .03 + (emPe ? .045 : vez === 2 ? -.03 : .02)) * h * sai
       // quem ainda espera abre espaço para o texto
       const xe = cx + Math.sin(a) * (emPe ? .44 : .25) * w, ye = cy + Math.cos(a) * (emPe ? .25 : .43) * h
       const z0 = (s(3) * .12 + .06) * dist * sai
@@ -203,6 +221,4 @@ const iniciar = () => {
   raiz.classList.add('cena-pronta')
 }
 
-if (raiz.classList.contains('vivo')) {
-  try { iniciar() } catch { raiz.classList.remove('vivo'); dispatchEvent(new Event('resize')) }
-}
+try { iniciar() } catch { dispatchEvent(new Event('sem-cena')) }

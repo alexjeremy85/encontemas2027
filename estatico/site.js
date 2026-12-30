@@ -61,19 +61,18 @@ const raiz = document.documentElement
 const palco = document.querySelector('.palco')
 const historia = document.querySelector('.historia')
 const portal = document.querySelector('.portal')
-const passeio = document.querySelector('.passeio')
 const trilho = document.querySelector('.trilho')
 const pilula = document.querySelector('.pilula')
 const limite = (x, a = 0, b = 1) => Math.min(b, Math.max(a, x))
 const faixa = (x, a, b) => { const t = limite((x - a) / (b - a)); return t * t * (3 - 2 * t) }
 const preso = s => { const r = s.getBoundingClientRect(); return limite(-r.top / (r.height - innerHeight)) }
-const mede = matchMedia('(min-width:861px)')
 const poe = (s, n, v) => s.style.setProperty(n, v.toFixed(4))
 
 const rolar = () => {
   if (raiz.classList.contains('vivo')) {
     const p = preso(historia)
     palco.dataset.p = p
+    palco.toggleAttribute('data-saiu', p > .1)
     poe(palco, '--sai', faixa(p, .015, .1))
     poe(palco, '--fala', limite((p - .11) / .44) * 24)
     poe(palco, '--cala', faixa(p, .6, .64))
@@ -82,37 +81,65 @@ const rolar = () => {
     poe(palco, '--arte', faixa(p, .74, .79))
     poe(palco, '--conta', faixa(p, .71, .79))
     poe(portal, '--p', preso(portal))
-    if (mede.matches) {
-      const sobra = trilho.scrollWidth - innerWidth
-      trilho.style.setProperty('--anda', -preso(passeio) * sobra + 'px')
-    } else trilho.style.removeProperty('--anda')
   }
   for (const s of document.querySelectorAll('[data-p]:not(.palco)')) {
     const r = s.getBoundingClientRect()
     poe(s, '--p', limite((innerHeight - r.top) / (innerHeight * .5 + r.height * .5)))
   }
-  pilula.classList.toggle('ver', scrollY > innerHeight * .5)
+  pilula.classList.toggle('ver', scrollY > innerHeight * .4)
   const meio = innerHeight / 2
-  for (const a of pilula.children) {
-    const alvo = document.querySelector(a.hash), prox = a.nextElementSibling && document.querySelector(a.nextElementSibling.hash)
-    const aqui = alvo.getBoundingClientRect().top <= meio && !(prox && prox.getBoundingClientRect().top <= meio)
-    aqui ? a.setAttribute('aria-current', 'true') : a.removeAttribute('aria-current')
-  }
-}
-const medir = () => {
-  passeio.style.height = raiz.classList.contains('vivo') && mede.matches ? trilho.scrollWidth - innerWidth + innerHeight + 'px' : ''
-  rolar()
+  const passadas = [...pilula.children].filter(a => document.querySelector(a.hash).getBoundingClientRect().top <= meio)
+  const topo = a => document.querySelector(a.hash).getBoundingClientRect().top
+  const aqui = passadas.sort((a, b) => topo(b) - topo(a))[0]
+  for (const a of pilula.children) a === aqui ? a.setAttribute('aria-current', 'true') : a.removeAttribute('aria-current')
 }
 let pedido = 0
 addEventListener('scroll', () => { cancelAnimationFrame(pedido); pedido = requestAnimationFrame(rolar) }, { passive: true })
-addEventListener('resize', medir)
-addEventListener('load', medir)
-medir()
+addEventListener('resize', rolar)
+rolar()
 
-// Quem navega pelo teclado leva o passeio junto
-trilho.addEventListener('focusin', ev => {
-  if (!raiz.classList.contains('vivo') || !mede.matches || !ev.target.matches(':focus-visible')) return
-  trilho.parentElement.scrollLeft = 0
-  const f = ev.target.closest('figure')
-  scrollTo({ top: passeio.offsetTop + limite(f.offsetLeft - innerWidth / 3, 0, trilho.scrollWidth - innerWidth), behavior: 'instant' })
-})
+// Atalhos vão direto ao ponto, sem atravessar a página inteira
+for (const a of document.querySelectorAll('a[href^="#"]')) {
+  a.addEventListener('click', ev => {
+    const alvo = document.querySelector(a.hash)
+    if (!alvo || ev.metaKey || ev.ctrlKey) return
+    ev.preventDefault()
+    const ir = () => { alvo.scrollIntoView({ behavior: 'instant' }); rolar() }
+    raiz.classList.contains('vivo') && document.startViewTransition ? document.startViewTransition(ir) : ir()
+    history.replaceState(null, '', a.hash)
+    alvo.tabIndex = -1
+    alvo.focus({ preventScroll: true })
+  })
+}
+
+// Setas do passeio de fotos
+const pista = document.querySelector('.passeio .fixo')
+const [volta, segue] = document.querySelectorAll('.setas button')
+const anda = s => pista.scrollBy({ left: s * innerWidth * .7, behavior: raiz.classList.contains('vivo') ? 'smooth' : 'instant' })
+volta.addEventListener('click', () => anda(-1))
+segue.addEventListener('click', () => anda(1))
+const pontas = () => {
+  volta.disabled = pista.scrollLeft < 8
+  segue.disabled = pista.scrollLeft > pista.scrollWidth - pista.clientWidth - 8
+}
+pista.addEventListener('scroll', pontas, { passive: true })
+addEventListener('resize', pontas)
+pontas()
+
+// A cena 3D só entra depois que a página está pronta, e nunca em conexão lenta ou com economia de dados
+const rede = navigator.connection || {}
+const leve = rede.saveData || /2g|3g/.test(rede.effectiveType || '') || navigator.deviceMemory < 2
+const semCena = () => raiz.classList.add('sem-cena')
+addEventListener('sem-cena', semCena)
+if (raiz.classList.contains('vivo')) {
+  if (leve) semCena()
+  else {
+    const chamar = () => {
+      const s = document.createElement('script')
+      s.src = 'cena.js'
+      s.onerror = semCena
+      document.head.append(s)
+    }
+    document.readyState === 'complete' ? chamar() : addEventListener('load', chamar)
+  }
+}

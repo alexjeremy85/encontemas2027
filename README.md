@@ -24,7 +24,9 @@ Só é preciso refazer `estatico/cena.js` se `cena/` mudar. Em uma pasta fora do
 npm i three@0.188.0 esbuild && cp CAMINHO/encontemas2027/cena/* . && npx esbuild cena.mjs --bundle --minify --format=iife --target=es2020 --legal-comments=eof --outfile=CAMINHO/encontemas2027/estatico/cena.js
 ```
 
-Quem pede menos movimento no aparelho, ou não tem suporte a 3D, vê a mesma página parada.
+A cena entra só depois que a página carregou. Em conexão lenta, com economia de dados ou em aparelho sem força para 3D, o emblema oficial aparece no lugar dela. Quem pede menos movimento vê a página parada.
+
+`estatico/fontes/` tem só as letras usadas em português, para carregar rápido.
 
 ## Textos
 
