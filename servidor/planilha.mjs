@@ -10,7 +10,7 @@ let acesso = { ate: 0 }, folhas = null
 async function chave() {
   if (acesso.ate > Date.now()) return acesso.token
   let c
-  try { c = JSON.parse(process.env.GOOGLE_SERVICE_ACCOUNT_JSON) } catch { throw new Erro(503, 'A planilha ainda não está ligada ao site.') }
+  try { c = JSON.parse(process.env.GOOGLE_SERVICE_ACCOUNT_JSON) } catch { throw new Erro(503, 'As inscrições ainda não abriram.') }
   const t = Math.floor(Date.now() / 1000)
   const corpo = `${b64({ alg: 'RS256', typ: 'JWT' })}.${b64({ iss: c.client_email, scope: 'https://www.googleapis.com/auth/spreadsheets', aud: 'https://oauth2.googleapis.com/token', iat: t, exp: t + 3600 })}`
   const assinatura = createSign('RSA-SHA256').update(corpo).sign(c.private_key.replace(/\\n/g, '\n'), 'base64url')
@@ -22,7 +22,7 @@ async function chave() {
 }
 
 async function chamar(caminho, corpo) {
-  if (!process.env.GOOGLE_SHEETS_SPREADSHEET_ID) throw new Erro(503, 'A planilha ainda não está ligada ao site.')
+  if (!process.env.GOOGLE_SHEETS_SPREADSHEET_ID) throw new Erro(503, 'As inscrições ainda não abriram.')
   for (let vez = 0; ; vez++) {
     const r = await fetch(BASE + process.env.GOOGLE_SHEETS_SPREADSHEET_ID + caminho, {
       method: corpo ? 'POST' : 'GET', headers: { authorization: `Bearer ${await chave()}`, 'content-type': 'application/json' }, body: corpo && JSON.stringify(corpo),
