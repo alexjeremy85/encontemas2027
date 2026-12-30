@@ -50,7 +50,7 @@ export default {
   equipe: [
     { encargo: 'Coordenação do evento', nome: 'Agatha M.', fone: '(13) 99642-1985' },
     { encargo: 'Tesouraria', nome: 'Gustavo N.', fone: '(11) 95970-0094' },
-    { encargo: 'Inscrições', nome: 'Alex, SP', fone: '(11) 95132-9984' },
+    { encargo: 'Inscrições', nome: 'Alex G.', fone: '(11) 95132-9984' },
   ],
 
   // Os textos do site usam só termos de NA. A citação é literal, do Livreto Branco (na.org, PB1500).
