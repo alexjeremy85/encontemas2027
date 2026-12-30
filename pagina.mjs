@@ -73,8 +73,9 @@ export default e => `<!DOCTYPE html>
 <meta property="og:url" content="${e.endereco_site}/">
 <meta name="twitter:card" content="summary_large_image">
 <meta name="theme-color" content="#241348">
-<link rel="icon" type="image/svg+xml" href="img/icone.svg">
-<link rel="apple-touch-icon" href="img/icone-180.png">
+<link rel="icon" href="favicon.ico" sizes="48x48">
+<link rel="icon" type="image/png" sizes="192x192" href="img/icone-2027-192.png">
+<link rel="apple-touch-icon" href="img/icone-2027-180.png">
 <link rel="preload" href="fontes/fraunces.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="fontes/dmsans.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="estilo.css">
