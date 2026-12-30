@@ -1,6 +1,5 @@
 node_modules/
 publico/
-previas/
 .vercel/
 .env*
 .DS_Store

@@ -1,7 +1,7 @@
 // Vídeo: a capa é uma imagem leve; o player do YouTube só entra na página depois do clique.
 for (const a of document.querySelectorAll('[data-video]')) {
   a.addEventListener('click', ev => {
-    if (ev.metaKey || ev.ctrlKey || document.documentElement.dataset.previa) return
+    if (ev.metaKey || ev.ctrlKey) return
     ev.preventDefault()
     const caixa = document.createElement('div')
     caixa.className = a.className + ' tocando'
@@ -50,52 +50,14 @@ for (const p of document.querySelectorAll('[data-comeca]')) {
   }
 }
 
-// Fila de fotos que anda para o lado
-for (const b of document.querySelectorAll('[data-rolar]')) {
-  const fila = document.getElementById(b.dataset.fila)
-  b.addEventListener('click', () => fila.scrollBy({ left: +b.dataset.rolar * fila.clientWidth * .8, behavior: 'smooth' }))
-}
-
-// Modelo A: a cor aparece em volta do olho, segue o ponteiro e se completa ao rolar a página
-const olho = document.querySelector('.olho')
-if (olho) {
-  const cor = olho.querySelector('.cor')
-  const parado = matchMedia('(prefers-reduced-motion:reduce)').matches
-  const raio = () => parado ? 150 : 34 + Math.min(1, scrollY / (innerHeight * .55)) * 116
-  const pintar = () => cor.style.setProperty('--r', raio() + '%')
-  pintar()
-  addEventListener('scroll', pintar, { passive: true })
-  if (!parado) olho.addEventListener('pointermove', ev => {
-    const r = olho.getBoundingClientRect()
-    cor.style.setProperty('--x', (ev.clientX - r.left) / r.width * 100 + '%')
-    cor.style.setProperty('--y', (ev.clientY - r.top) / r.height * 100 + '%')
-  })
-  const vista = new IntersectionObserver(es => es.forEach(x => x.target.classList.toggle('acesa', x.isIntersecting)), { rootMargin: '-25% -10% -25% -10%' })
-  document.querySelectorAll('.fila figure, .larga').forEach(f => vista.observe(f))
-}
-
-// Modelo B: tocar no cartaz joga tinta
-const tela = document.querySelector('canvas.respingos')
-if (tela) {
-  const cores = ['#e5173f', '#ff7a00', '#ffd000', '#1f9d3a', '#1577d2', '#6a1fb5', '#e0218a']
-  const c = tela.getContext('2d')
-  let n = 0
-  const ajustar = () => { tela.width = tela.clientWidth; tela.height = tela.clientHeight }
-  ajustar()
-  let largura = innerWidth
-  addEventListener('resize', () => { if (innerWidth !== largura) { largura = innerWidth; ajustar() } })
-  const bola = (x, y, r) => { c.beginPath(); c.arc(x, y, r, 0, 7); c.fill() }
-  tela.parentElement.addEventListener('click', ev => {
-    if (ev.target.closest('a,button')) return
-    const q = tela.getBoundingClientRect(), x = ev.clientX - q.left, y = ev.clientY - q.top
-    const R = 26 + Math.random() * 34
-    c.fillStyle = cores[n++ % cores.length]
-    c.globalAlpha = .85
-    for (let i = 0; i < 9; i++) bola(x + (Math.random() - .5) * R, y + (Math.random() - .5) * R, R * (.4 + Math.random() * .4))
-    for (let i = 0; i < 26; i++) {
-      const a = Math.random() * 7, d = R * (1 + Math.random() * 2.6), g = Math.max(1, R * .22 * (1 - d / (R * 4)) * (0.5 + Math.random()))
-      bola(x + Math.cos(a) * d, y + Math.sin(a) * d, g)
-      if (i % 4 === 0) { c.lineWidth = g; c.strokeStyle = c.fillStyle; c.beginPath(); c.moveTo(x + Math.cos(a) * R * .5, y + Math.sin(a) * R * .5); c.lineTo(x + Math.cos(a) * d, y + Math.sin(a) * d); c.stroke() }
-    }
-  })
+// As doze figuras chegam à roda uma por vez quando ela entra na tela
+const roda = document.querySelector('.roda')
+if (roda && !matchMedia('(prefers-reduced-motion:reduce)').matches && roda.getBoundingClientRect().top > innerHeight * .8) {
+  roda.classList.add('espera')
+  const olhar = new IntersectionObserver(([x]) => {
+    if (!x.isIntersecting) return
+    roda.classList.replace('espera', 'chega')
+    olhar.disconnect()
+  }, { threshold: .35 })
+  olhar.observe(roda)
 }
