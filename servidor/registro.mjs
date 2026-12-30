@@ -161,18 +161,30 @@ export async function pagarCartao(id, f) {
   // Daqui em diante o cartão já foi cobrado. Se a planilha falhar, o aviso do PagBank completa o registro depois.
   try {
     await anotar()
-    if (c?.status === 'PAID') await darBaixa(p.pedido)
+    if (c?.status === 'PAID' && !await esperarAviso(p.pedido)) await darBaixa(p.pedido)
     return { pedido: p.pedido.id, pago: c?.status === 'PAID', ...(c?.status === 'PAID' && { area: await area(id) }) }
   } catch (e) { console.error('cobrado e ainda sem registro:', p.pedido.id, e.message); return { pedido: p.pedido.id, pago: false } }
 }
 
 /* Baixa: só com a resposta do próprio PagBank. Repetir a chamada não repete o pagamento. */
-export async function conferirPedido(orderId) {
+export async function conferirPedido(orderId, naTela) {
   if (!/^ORDE_[A-Za-z0-9-]{10,60}$/.test(orderId || '')) throw new Erro(400, 'Pedido desconhecido.')
   const o = await pag.consultar(orderId)
   const pagas = (o.charges || []).filter(c => c.status === 'PAID' || c.amount?.summary?.refunded > 0)
-  if (pagas.length) await darBaixa(o)
+  if (pagas.length && !(naTela && await esperarAviso(o))) await darBaixa(o)
   return { pago: (o.charges || []).some(c => c.status === 'PAID'), recusado: (o.charges || []).some(c => c.status === 'DECLINED'), id: pag.inscricaoDaReferencia(o.reference_id), pedido: o }
+}
+
+// O aviso do PagBank chega segundos depois do pagamento. A tela dá a vez a ele e só registra se ele não vier, para não gravar em dobro.
+export const vez = { ate: 7000, passo: 1500 }
+async function esperarAviso(o) {
+  const c = (o.charges || []).find(c => c.status === 'PAID'), agora = Date.now()
+  const fim = Math.min(agora, Date.parse(c?.paid_at) || agora) + vez.ate
+  for (;;) {
+    if ((await ler()).pagamentos.some(p => p.id_pagamento === c?.id)) return true
+    if (Date.now() + vez.passo > fim) return false
+    await new Promise(r => setTimeout(r, vez.passo))
+  }
 }
 
 const quando = t => (t ? serial(new Date(t)) : '')

@@ -5,7 +5,7 @@ export const POST = rota(async f => {
   const { id } = abrirPasse(f.passe, 'area')
   if (f.acao === 'conferir') {
     limitar('conferir:' + id, 30)
-    const x = await r.conferirPedido(f.pedido)
+    const x = await r.conferirPedido(f.pedido, true)
     if (x.id !== id) throw new Erro(404, 'Pedido desconhecido.')
     return { pago: x.pago, recusado: x.recusado, ...(x.pago && { area: await r.area(id) }) }
   }
