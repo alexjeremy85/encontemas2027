@@ -170,7 +170,7 @@ dialog.sozinha .ant,dialog.sozinha .prox,dialog.sozinha p{display:none}dialog.so
 .trilho figure{height:62svh}
 .video{border-radius:24px}.video b{left:20px;bottom:18px}.filme .video{aspect-ratio:4/5}.filme .video.tocando{aspect-ratio:16/9}
 .chegar,.gente,.inscrever,.filme2,footer{grid-template-columns:minmax(0,1fr)}
-.mostra{justify-self:center;width:min(100%,520px)}.preco b{font-size:min(6.6vw,34px)}
+.mostra{justify-self:center;width:min(100%,520px)}.preco b{font-size:min(6vw,34px)}
 .gente dl{grid-template-columns:1fr 1fr}
 .inscrever h2{font-size:clamp(60px,20vw,170px)}
 footer{padding-bottom:110px}
