@@ -34,10 +34,21 @@ export default {
   preco_condicao: 'com opções de parcelamento',
   cartaz: 'cartaz-encontemas-2027.jpg',
 
-  // Continuam desligadas. Formulário, PIX e área de parcelas ainda não foram construídos:
-  // a montagem para com erro se alguém ligar antes da hora.
+  // Só valem no endereço oficial. Na prévia da Vercel e nos testes tudo aparece aberto, sem cobrança de verdade.
   inscricoes_abertas: false,
   parcelas_abertas: false,
+
+  inscricao: {
+    valor: 450, // em reais; é daqui que o servidor calcula toda cobrança
+    limite: 300, // ao chegar neste número o formulário fecha
+    pix_parcelas: 11,
+    ultima_parcela: '2027-11', // nenhuma parcela vence depois deste mês
+    dias_vencimento: [5, 10, 15, 20, 25],
+    cartao_parcelas: 12,
+    // Tarifas do cartão, repassadas a quem escolhe pagar assim. Conferir em PagBank > Taxas.
+    cartao_taxa: 0.0499,
+    cartao_fixo: 0.40,
+  },
 
   // Os vídeos ficam no YouTube e só carregam quando a pessoa clica: não gastam banda da Vercel.
   // O id é o trecho depois de "v=" ou de "youtu.be/". Vazio = a seção não aparece.

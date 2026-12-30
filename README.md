@@ -41,7 +41,39 @@ O tema é "Mais será revelado". O nome do conceito gráfico da marca não apare
 Ficam no YouTube. A página mostra só uma capa leve; o player carrega depois do clique, então nenhum vídeo passa pela Vercel.
 Para trocar, cole o id do YouTube em `videos`, no `evento.mjs`. Vídeo de retrospectiva sem id não aparece.
 
-## Inscrições e parcelas
+## Inscrições
 
-Desligadas. O formulário, o PIX e a área de parcelas ainda não foram construídos.
-Chaves e senhas nunca entram neste repositório: ficam nas variáveis de ambiente da Vercel.
+Ficam fechadas no endereço oficial enquanto `inscricoes_abertas` for `false` no `evento.mjs`. Na prévia da Vercel aparecem abertas, com o ambiente de teste do PagBank. `parcelas_abertas: true` mantém a área de quem já se inscreveu depois que as inscrições fecharem.
+
+- `paginas.mjs`, `estatico/*.js` e `estatico/formulario.css`: as telas `/inscricao`, `/minha-inscricao` e `/administracao`.
+- `api/`: as rotas. `servidor/`: as regras. Valor, vagas, parcelas e pagamento são sempre decididos no servidor.
+- `servidor/abas.mjs`: as abas e colunas da planilha. O site encontra as colunas pelo nome do título.
+- Um pagamento só vale depois da consulta ao próprio PagBank. O aviso recebido só diz qual pedido consultar.
+- Quem paga dá baixa sempre na parcela aberta mais antiga.
+
+Testes, sem rede e sem chaves:
+
+```bash
+npm test
+```
+
+Site completo neste computador, com Google e PagBank simulados:
+
+```bash
+node testes/servidor.mjs
+```
+
+### Variáveis de ambiente (Vercel, Settings, Environment Variables)
+
+Chaves e senhas nunca entram neste repositório. Use valores diferentes em Preview e Production.
+
+| Nome | Para quê |
+| --- | --- |
+| `PAGBANK_ENV` | `sandbox` em Preview, `production` em Production. O site recusa a mistura. |
+| `PAGBANK_TOKEN` | Token do PagBank do mesmo ambiente |
+| `GOOGLE_SERVICE_ACCOUNT_JSON` | Conta de serviço que grava na planilha |
+| `GOOGLE_SHEETS_SPREADSHEET_ID` | Planilha: uma de teste em Preview, a oficial em Production |
+| `SEGREDO_DO_SITE` | Texto aleatório de 32 letras ou mais. Não mude depois de abrir: as senhas de transferência dependem dele. |
+| `SENHA_INSCRICOES`, `SENHA_COORDENACAO`, `SENHA_TESOURARIA` | Entrada da equipe, 10 letras ou mais |
+| `CRON_SECRET` | Protege a conferência diária |
+| `PAGBANK_EDI_USUARIO`, `PAGBANK_EDI_TOKEN` | Extrato oficial, opcional |
